@@ -1,0 +1,49 @@
+[package]
+name = "ql"
+version = "1.0.0"
+edition = "2024"
+description = "Quick, keyboard-driven plots of gridded weather data"
+publish = false
+
+[dependencies]
+ab_glyph_rasterizer = "0.1"
+anyhow = "1"
+arboard = { version = "3", default-features = false }
+bincode = "1.3"
+cairo-rs = { version = "0.21", default-features = false, features = ["pdf", "freetype"] }
+crossbeam-channel = "0.5"
+crossterm = { version = "0.29", features = ["bracketed-paste"] }
+flate2 = "1"
+glob = "0.3"
+libc = "0.2"
+libloading = "0.8"
+lz4_flex = "0.11"
+png = "0.18"
+rayon = "1"
+regex = "1"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+toml = "0.9"
+unicode-width = "0.2"
+winit = "0.30"
+tempfile = "3"
+httpdate = "1"
+zlib-rs = { version = "0.6", default-features = false, features = ["std"] }
+
+[profile.release]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+softbuffer = "0.4"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSProcessInfo", "NSString"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes", "CFNumber", "CFDictionary"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "objc2", "CGColor"] }
+objc2-io-surface = { version = "0.3", default-features = false, features = ["std", "objc2", "objc2-core-foundation", "IOSurfaceRef", "IOSurfaceTypes", "libc"] }
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "CALayer", "CATransaction"] }

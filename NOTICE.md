@@ -1,0 +1,28 @@
+# ql data and asset credits
+
+## ERA5 demonstration
+
+The English and Japanese recordings show ql displaying six-hourly ERA5 air temperatures from [WeatherBench 2](https://weatherbench2.readthedocs.io/en/latest/data-guide.html). The display uses every second longitude and latitude on the 0.25° grid from 16 December 2022 to 9 January 2023.
+
+Contains modified Copernicus Climate Change Service information 2022–2023. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
+
+## Fonts
+
+ql embeds five font files under the SIL Open Font License 1.1. Each family's `OFL.txt` includes its copyright notice and license.
+
+- [Inter 4.001](https://github.com/rsms/inter) — Copyright 2016 The Inter Project Authors (font metadata). Copyright 2020 The Inter Project Authors (OFL notice). ql uses regular and italic instances at weight 400 and optical size 14, plus a subset of the tabular digits. The derived font names include “QL”.
+- [Noto Sans JP 2.004-H2](https://github.com/google/fonts/tree/66a36c8c94b1a5d992ee4e7f392fccfe4945767c/ofl/notosansjp) — Copyright 2014–2021 Adobe, with Reserved Font Name “Source”. ql uses a fixed instance at weight 400.
+- [JetBrains Mono 2.304](https://github.com/JetBrains/JetBrainsMono/tree/v2.304) — Copyright 2020 The JetBrains Mono Project Authors. ql embeds the original Regular font.
+
+## Colormaps
+
+ql sampled each continuous colormap at 256 equally spaced positions, discarded the alpha channel, and rounded the RGB values to 8 bits per channel. The discrete precipitation scale retains its nine colors.
+
+- kochi 0.1.0 (`b20460d`) — `cmthermal`, `vapor`, `diversus_v3`, `diversus_v4`, and `jma_precip`.
+- [cmocean 4.0.3](https://matplotlib.org/cmocean/) — Copyright (c) 2015 Kristen M. Thyng. See `LICENSE-cmocean` and [Thyng et al. (2016)](https://doi.org/10.5670/oceanog.2016.66).
+- [Matplotlib 3.11.2](https://matplotlib.org/stable/users/explain/colors/colormaps.html) — Copyright (c) 2012- Matplotlib Development Team; All Rights Reserved. See `LICENSE-matplotlib`.
+- [ColorBrewer](https://colorbrewer2.org/) — Copyright (c) 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State University. ql uses the Matplotlib versions of `YlGnBu`, `RdBu` (reversed), and `Blues`. See `LICENSE-ColorBrewer` and `LICENSE-Apache-2.0`.
+
+## Coastlines
+
+Made with [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). ql uses the public-domain coastline datasets at scales of 1:10 million, 1:50 million, and 1:110 million. Coordinates are rounded to the nearest millionth of a degree, consecutive duplicate points are removed, and the resulting lines are compressed for storage.
