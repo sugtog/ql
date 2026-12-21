@@ -103,7 +103,7 @@ if [ "${1-}" = --path ]; then
         printf '\n# ql\n%s\n' "$line" >> "$rc"
         printf '%s に PATH の設定を追加しました。\n' "$rc"
     done
-    printf '新しい端末で ql --help を実行してください。\n'
+    printf '新しい端末を開くか、SSH でログインし直すと設定が反映されます。\n'
     exit 0
 fi
 

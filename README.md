@@ -4,22 +4,29 @@ English · [日本語](README.ja.md)
 
 **ql** is an interactive viewer for gridded weather and climate data on macOS and Linux. Open a field from the terminal, step through time and vertical levels, and switch between maps, cross sections, Hovmöller diagrams, and time series.
 
+With data on a server, ql reads files and runs calculations there. The plot opens on your laptop. You can work from either the plot window or the SSH terminal.
+
 ![Selecting the 850 hPa level, zooming in on East Asia, and plotting an ERA5 temperature section and a time series in ql](assets/demo/en.gif)
 
 ## Install
 
-Download and extract the archive for your system from [Releases](https://github.com/sugtog/ql/releases/latest). Choose the Apple Silicon build for macOS. On x86-64 Linux, run `getconf GNU_LIBC_VERSION` and match the result to the Linux builds on the release page.
+**Install ql on both the laptop and the data server.** Download the same [release](https://github.com/sugtog/ql/releases/latest) for both machines, choosing the appropriate archive for each. Use the macOS build for Apple Silicon or the x86-64 Linux build for your distribution as listed on the release page. For local use, install ql on your computer only.
 
-ql requires Cairo and FreeType. Use netCDF-C for netCDF files, ecCodes for GRIB, and FFmpeg for animations. On macOS, run `brew install cairo freetype netcdf eccodes ffmpeg`.
+Both machines need Cairo and FreeType. On the machine that reads the data, install netCDF-C for netCDF files and ecCodes for GRIB. Install FFmpeg where you save animations. On macOS, `brew install cairo freetype netcdf eccodes ffmpeg` covers all of these.
 
-From the extracted directory, install ql and add it to your shell's search path.
+**On each machine**, extract its archive, open a terminal in the extracted directory, and run both commands.
 
 ```sh
 ./install.sh
 ./install.sh --path
 ```
 
-The first command installs `~/.local/bin/ql`. The second uses your login shell (`$SHELL`) to add the directory to your startup files. Run it once per account on each machine. If you use a different shell, name it explicitly, for example `./install.sh --path zsh`.
+The first command installs `~/.local/bin/ql`. The second adds the directory to your login shell's startup files. Run it once per account. To override `$SHELL`, specify the shell, for example `./install.sh --path zsh`.
+
+**Open a new terminal or reconnect over SSH** to use `ql` from any directory.
+
+<details>
+<summary>Shell startup files, custom paths, and source builds</summary>
 
 | Shell | Startup files |
 |---|---|
@@ -29,17 +36,65 @@ The first command installs `~/.local/bin/ql`. The second uses your login shell (
 | sh, dash, ksh | `~/.profile` |
 | tcsh, csh | `~/.tcshrc` if present for tcsh, otherwise `~/.cshrc` |
 
-**Open a new terminal or start a new SSH login** and run `ql --help`. If you set `PREFIX` to install elsewhere, use the same value for both commands. Skip `--path` if you manage `PATH` yourself.
+If you set `PREFIX` to install elsewhere, use the same value for both commands. Skip `--path` if you manage `PATH` yourself. On the server, a custom install directory must also be on the non-interactive shell's `PATH`. The default `~/.local/bin/ql` works even when the server skips its interactive startup files.
 
-To build from source, run the same installer with Rust, Cargo, a C compiler, pkg-config, and development files for Cairo and FreeType. To uninstall, run `./install.sh --uninstall`.
+To build from source, run the same installer with Rust, Cargo, a C compiler, pkg-config, and development files for Cairo and FreeType.
 
-## Update
+</details>
 
-Run `ql update` on each machine. It downloads the latest stable build for that machine and replaces the executable in its existing installation directory. Your shell settings and ql preferences stay unchanged. Use `ql update --dry-run` to check for an update without installing it.
+## Work over SSH
 
-Updates require `curl`, `tar`, and a copy installed with `./install.sh`. If your copy does not recognize `ql update`, install the current release once using the steps above.
+The examples use `lab` as the name you normally type after `ssh`. Substitute your own host name or SSH alias and a file that exists on the server. If you connect through a jump host, use the final server's alias with `ProxyJump`. Only the two endpoints need ql.
 
-## Open a field
+### Set up automatic display
+
+**On the laptop**, run this once per server from a terminal in your desktop session.
+
+```sh
+ql setup lab
+```
+
+This starts a local display service and adds a block for `lab` to `~/.ssh/config`. It applies to new interactive logins. To remove it, run `ql setup lab --remove` on the laptop.
+
+### Plot from an SSH session
+
+**On the laptop**, connect to the server.
+
+```sh
+ssh lab
+```
+
+**On the server**, open a file.
+
+```sh
+cd /data/era5
+ql t.nc
+```
+
+The plot opens on your laptop. Keep the SSH session open. Type `lev 850` in the plot window or at the server's `ql>` prompt, then press **→** to advance one time step. Press **q** on an empty line to return to the server shell.
+
+### Open a file directly from the laptop
+
+If you know the path, you can skip `ql setup` and open the file in a single command. Run this on the **laptop**.
+
+```sh
+ql lab:/data/era5/t.nc
+```
+
+### Files, commands, and output
+
+| Action | Where it happens |
+|---|---|
+| `add`, `!pwd`, `!ls` | Browse files or run shell commands in the working directory on the server. |
+| `save map.png` | Save on the laptop by default. |
+| `save destination` | Switch between the laptop and server. Use `save default destination remote` or `save default destination local` to keep that choice for future sessions. |
+
+### If the window does not open
+
+- **Already logged in?** If ql is waiting for a display, leave it running and type `ql attach lab` in a second terminal on the laptop. If several sessions are waiting, use `ql attach lab ID` with the ID shown on the server.
+- **Automatic display unavailable?** Setup requires a local OpenSSH client that supports `Match sessiontype` and a server that permits Unix socket forwarding. You can still open the file directly with `ql lab:/data/era5/t.nc`. Neither method requires X11 forwarding.
+
+## Open local files and cloud data
 
 ql reads netCDF, GRIB1/2, and GrADS (`.ctl` plus binary data). Longitude and latitude must each be one-dimensional.
 
@@ -88,12 +143,12 @@ Use coordinates (`lev 850`), indices (`time #1..#8`, one-based by default), or k
 - `save` exports PNG, vector PDF, MP4 (H.264 or H.265), or GIF. `batch` exports individual images by time or level. `defaults` and `codec` set export options.
 - `prefs` controls language, theme, indexing, and plot defaults. `stats` recalculates statistics, `prepare` computes them for all levels, and `cache` limits disk use for cloud data.
 
-## Work over SSH
+## Update or uninstall
 
-Install the same release on both machines. Run `ql host:/data/t.nc` locally to open a remote file. For interactive SSH logins, run `ql setup host` on the display computer first. The local OpenSSH client must support `Match sessiontype`. Use `ql attach host` to connect to a waiting session.
+Run `ql update` on the laptop and again on each server. It downloads the latest stable build for that machine and replaces the executable in its existing installation directory. Your shell settings and ql preferences stay unchanged.
 
-If you use a custom install directory on the remote host, check that `ssh host 'command -v ql'` finds it. The default `~/.local/bin/ql` also works when the remote shell skips its interactive startup file.
+Updates require `curl`, `tar`, and a copy installed with `./install.sh`. If your copy does not recognize `ql update`, install the current release once using the steps above.
 
-The remote host reads data, computes fields, and runs shell commands such as `!pwd`. Plots open locally. `save destination` switches between local and remote output.
+To remove ql, run `./install.sh --uninstall` from the extracted directory. If you set up automatic display, remove the corresponding SSH entries on the laptop first.
 
 [Data and asset credits](NOTICE.md)
