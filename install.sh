@@ -53,6 +53,12 @@ record=$prefix/share/ql/install.cksum
 if [ "${1-}" = --path ]; then
     [ -x "$dest" ] || fail "$dest がありません。先に ./install.sh を実行してください。"
     shell=${2:-${SHELL:-}}
+    if [ -z "$shell" ]; then
+        case "$(uname -s)" in
+            Linux) shell=$(getent passwd "$(id -u)" | cut -d: -f7) ;;
+            Darwin) shell=$(dscl . -read "/Users/$(id -un)" UserShell | awk '{print $2}') ;;
+        esac
+    fi
     shell=${shell##*/}
     dir=$prefix/bin
     case "$dir" in *:*|*'
@@ -171,6 +177,9 @@ cp "$binary" "$staged"
 chmod 755 "$staged"
 version=$("$staged" --version) || fail "起動できません。OS、CPU と共有ライブラリを確認してください。"
 case "$version" in 'ql '[0-9]*) ;; *) fail "ql のバージョンを確認できません。$binary" ;; esac
+if [ -n "${QL_INSTALL_VERSION:-}" ] && [ "$version" != "ql $QL_INSTALL_VERSION" ]; then
+    fail "取得した ql のバージョンが配布物と一致しません。"
+fi
 note=$(mktemp "$prefix/share/ql/.install.XXXXXXXX")
 sum=$(cksum < "$staged")
 printf 'ql-v1 %s\n' "$sum" > "$note"
