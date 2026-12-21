@@ -109,6 +109,15 @@ fn translate(text: &str, ja: &str, en: &str) -> Option<String> {
 
 #[rustfmt::skip]
 const MESSAGES: &[(&str, &str)] = &[
+    ("GitHub の正式版を確認できません", "Could not check the latest release on GitHub"),
+    ("この環境に対応する配布版がありません", "No release build is available for this system"),
+    ("配布物をダウンロードできません", "Could not download the release"),
+    ("ダウンロードしたファイルが公開された配布物と一致しません", "The download does not match the published release"),
+    ("配布物を展開できません", "Could not unpack the release"),
+    ("新しい ql の起動またはバージョン確認に失敗しました", "Could not run the new ql or verify its version"),
+    ("install.sh で導入した ql だけを更新できます", "Only a copy installed by install.sh can be updated"),
+    ("ほかの更新が実行中です", "Another update is in progress"),
+    ("更新中に導入先のファイルが変更されました", "The installed file changed during the update"),
     ("周期は時間間隔の2倍より長くしてください", "Use periods longer than twice the time step"),
     ("波長は格子間隔の2倍より長くしてください", "Use wavelengths longer than twice the grid spacing"),
     ("時系列には時刻軸が必要です", "A time series requires a time axis"),

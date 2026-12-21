@@ -8,19 +8,36 @@ English · [日本語](README.ja.md)
 
 ## Install
 
-Download the archive for your system and its matching `.sha256` file from [Releases](https://github.com/sugtog/ql/releases/latest). Choose the Apple Silicon build for macOS. On x86-64 Linux, run `getconf GNU_LIBC_VERSION` and select the build listed for your glibc on the release page.
+Download and extract the archive for your system from [Releases](https://github.com/sugtog/ql/releases/latest). Choose the Apple Silicon build for macOS. On x86-64 Linux, run `getconf GNU_LIBC_VERSION` and match the result to the Linux builds on the release page.
 
 ql requires Cairo and FreeType. Use netCDF-C for netCDF files, ecCodes for GRIB, and FFmpeg for animations. On macOS, run `brew install cairo freetype netcdf eccodes ffmpeg`.
 
-Verify the download with `shasum -a 256 -c FILE.tar.gz.sha256` (macOS) or `sha256sum -c FILE.tar.gz.sha256` (Linux). Run these commands from the extracted directory.
+From the extracted directory, install ql and add it to your shell's search path.
 
 ```sh
 ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
-ql --help
+./install.sh --path
 ```
 
+The first command installs `~/.local/bin/ql`. The second uses your login shell (`$SHELL`) to add the directory to your startup files. Run it once per account on each machine. If you use a different shell, name it explicitly, for example `./install.sh --path zsh`.
+
+| Shell | Startup files |
+|---|---|
+| zsh | `.zshrc` under `$ZDOTDIR` if exported, otherwise under `$HOME` |
+| bash | `~/.bashrc` and the first readable file among `~/.bash_profile`, `~/.bash_login`, and `~/.profile` (creates `~/.profile` if needed) |
+| fish | `fish/config.fish` under `$XDG_CONFIG_HOME` or `~/.config` |
+| sh, dash, ksh | `~/.profile` |
+| tcsh, csh | `~/.tcshrc` if present for tcsh, otherwise `~/.cshrc` |
+
+**Open a new terminal or start a new SSH login** and run `ql --help`. If you set `PREFIX` to install elsewhere, use the same value for both commands. Skip `--path` if you manage `PATH` yourself.
+
 To build from source, run the same installer with Rust, Cargo, a C compiler, pkg-config, and development files for Cairo and FreeType. To uninstall, run `./install.sh --uninstall`.
+
+## Update
+
+Run `ql update` on each machine. It downloads the latest stable build for that machine and replaces the executable in its existing installation directory. Your shell settings and ql preferences stay unchanged. Use `ql update --dry-run` to check for an update without installing it.
+
+Updates require `curl`, `tar`, and a copy installed with `./install.sh`. If your copy does not recognize `ql update`, install the current release once using the steps above.
 
 ## Open a field
 
@@ -74,6 +91,8 @@ Use coordinates (`lev 850`), indices (`time #1..#8`, one-based by default), or k
 ## Work over SSH
 
 Install the same release on both machines. Run `ql host:/data/t.nc` locally to open a remote file. For interactive SSH logins, run `ql setup host` on the display computer first. The local OpenSSH client must support `Match sessiontype`. Use `ql attach host` to connect to a waiting session.
+
+If you use a custom install directory on the remote host, check that `ssh host 'command -v ql'` finds it. The default `~/.local/bin/ql` also works when the remote shell skips its interactive startup file.
 
 The remote host reads data, computes fields, and runs shell commands such as `!pwd`. Plots open locally. `save destination` switches between local and remote output.
 

@@ -7,6 +7,8 @@ use ql::{
 };
 use std::process::ExitCode;
 
+mod update;
+
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let mut code = 1;
@@ -28,7 +30,7 @@ fn launch(args: Vec<String>, code: &mut u8) -> Result<()> {
         let base = cfg.index_base;
         let end = base + 7;
         println!(
-            "ql PATH...\nql -d [VAR,...] DATASET\nql -g era5 [VAR,...] [all|final|TIME|START..END]\n\n  ql t.nc\n  ql 'era5_{{u,v,t}}_*.nc'\n  ql -d era5\n  ql -d t era5\n  ql -g era5\n  ql -g era5 q,u,v all\n  ql -g era5 q,u,v 2022-12-31T00:00Z..2023-01-01T00:00Z\n  ql host:/data/t.nc\n  ql host: -d era5\n  ql setup HOST [--remove] [--dry-run]\n  ql attach HOST\n"
+            "ql PATH...\nql -d [VAR,...] DATASET\nql -g era5 [VAR,...] [all|final|TIME|START..END]\n\n  ql t.nc\n  ql 'era5_{{u,v,t}}_*.nc'\n  ql -d era5\n  ql -d t era5\n  ql -g era5\n  ql -g era5 q,u,v all\n  ql -g era5 q,u,v 2022-12-31T00:00Z..2023-01-01T00:00Z\n  ql host:/data/t.nc\n  ql host: -d era5\n  ql update [--dry-run]\n  ql setup HOST [--remove] [--dry-run]\n  ql attach HOST\n"
         );
         if cfg.language == "en" {
             println!(
@@ -84,6 +86,20 @@ fn launch(args: Vec<String>, code: &mut u8) -> Result<()> {
     if args.len() == 1 && name == "--version" {
         println!("ql {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
+    }
+    if name == "update" {
+        *code = 2;
+        let dry_run = match &args[1..] {
+            [] => false,
+            [flag] if flag == "--dry-run" => true,
+            [flag] if flag == "--help" || flag == "-h" => {
+                println!("ql update [--dry-run]");
+                return Ok(());
+            }
+            _ => anyhow::bail!("ql update [--dry-run]"),
+        };
+        *code = 1;
+        return update::run(dry_run);
     }
     if args.len() == 1 && name == "__point" {
         return ql::engine::point_worker();

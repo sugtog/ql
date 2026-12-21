@@ -8,19 +8,36 @@
 
 ## インストール
 
-[リリースページ](https://github.com/sugtog/ql/releases/latest)から、お使いの環境に合うアーカイブと、対応する `.sha256` ファイルをダウンロードします。macOS では Apple Silicon 版を選びます。x86-64 Linux では `getconf GNU_LIBC_VERSION` の出力をリリースページの対応表と照らし合わせてください。
+[リリースページ](https://github.com/sugtog/ql/releases/latest)から、お使いの環境に合うアーカイブをダウンロードして展開します。macOS では Apple Silicon 版を選びます。x86-64 Linux では `getconf GNU_LIBC_VERSION` で glibc のバージョンを確認し、リリースページで対応する Linux 版を選んでください。
 
 ql の実行には Cairo と FreeType が必要です。netCDF の読み込みには netCDF-C、GRIB の読み込みには ecCodes、動画の保存には FFmpeg も用意します。macOS では `brew install cairo freetype netcdf eccodes ffmpeg` でまとめてインストールできます。
 
-ダウンロード先でチェックサムを照合します。macOS では `shasum -a 256 -c FILE.tar.gz.sha256`、Linux では `sha256sum -c FILE.tar.gz.sha256` を使います。ファイル名はダウンロードしたものに置き換えてください。照合が済んだら、アーカイブを展開したディレクトリで次のコマンドを実行します。
+展開したディレクトリで次の 2 行を順に実行します。
 
 ```sh
 ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
-ql --help
+./install.sh --path
 ```
 
+1 行目で ql を `~/.local/bin/ql` にインストールします。2 行目でログインシェル（`$SHELL`）の起動ファイルに、インストール先を検索パスに加える設定を書き込みます。この設定は各マシンでアカウントごとに一度だけ行います。別のシェルを使う場合は `./install.sh --path zsh` のようにシェル名を指定してください。
+
+| シェル | 設定を書き込むファイル |
+|---|---|
+| zsh | `.zshrc`（環境変数 `$ZDOTDIR` が設定されていればその直下、未設定なら `$HOME` 直下） |
+| bash | `~/.bashrc` に加え、`~/.bash_profile`、`~/.bash_login`、`~/.profile` の順で最初に読み込めるファイル。必要に応じて `~/.profile` を新規作成 |
+| fish | `fish/config.fish`（`$XDG_CONFIG_HOME` 配下、未設定なら `~/.config` 配下） |
+| sh、dash、ksh | `~/.profile` |
+| tcsh、csh | tcsh で `~/.tcshrc` があればそのファイル。それ以外は `~/.cshrc` |
+
+**新しい端末を開くか、SSH でログインし直してから** `ql --help` を実行し、ヘルプが表示されることを確認してください。インストール先を `PREFIX` で変更する場合は、上の 2 つのコマンドに同じ値を指定します。`--path` の行を省いて、自分で `PATH` を設定してもかまいません。
+
 ソースからビルドする場合も同じ手順です。あらかじめ Rust、Cargo、C コンパイラ、pkg-config と、Cairo、FreeType の開発用ファイルを用意してください。アンインストールするには `./install.sh --uninstall` を実行します。
+
+## 更新
+
+各マシンで `ql update` を実行すると、その環境に合う最新の安定版をダウンロードし、現在のインストール先で実行ファイルを置き換えます。シェルや ql の設定は変わりません。更新の有無だけを確認するには `ql update --dry-run` を使います。
+
+更新には `curl` と `tar` が必要です。更新の対象は `./install.sh` でインストールした ql です。`ql update` を認識しない場合は、上の手順で最新版を一度インストールしてください。
 
 ## データを開く
 
@@ -74,6 +91,8 @@ save section.pdf
 ## SSH 接続先のデータを開く
 
 手元と接続先に同じリリースの ql をインストールします。手元の端末で `ql host:/data/t.nc` を実行すると、接続先のファイルが開きます。SSH でログインしてから ql を使う場合は、あらかじめ図を表示する側で `ql setup host` を実行します。この設定には、手元の OpenSSH が `Match sessiontype` に対応している必要があります。接続待ちのセッションには `ql attach host` で接続できます。
+
+接続先でインストール先を変更した場合は、`ssh host 'command -v ql'` で目的のパスが表示されることを確認してください。既定の `~/.local/bin/ql` なら、接続先で対話用の設定ファイルが読み込まれない場合も使えます。
 
 データの読み込みや計算、`!pwd` などのシェルコマンドの実行は SSH 接続先で行い、図は手元に表示します。`save destination` で保存先を手元と接続先の間で切り替えられます。
 

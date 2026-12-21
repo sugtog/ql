@@ -1,6 +1,6 @@
 [package]
 name = "ql"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 description = "Quick, keyboard-driven plots of gridded weather data"
 publish = false
@@ -23,6 +23,7 @@ rayon = "1"
 regex = "1"
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
+semver = "1"
 toml = "0.9"
 unicode-width = "0.2"
 winit = "0.30"

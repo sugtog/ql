@@ -6,6 +6,7 @@ usage() {
     cat <<'EOF'
 ./install.sh                 導入・更新（bin/ql がなければソースからビルド）
 ./install.sh --binary FILE   指定した実行ファイルを使って導入・更新
+./install.sh --path [SHELL]  導入先をシェルの起動時に PATH に追加（既定は $SHELL）
 ./install.sh --uninstall     このスクリプトで導入した ql を削除
 
 導入先は $PREFIX/bin/ql。PREFIX の既定値は $HOME/.local です。
@@ -33,6 +34,7 @@ case "$#:${1-}" in
     0:) ;;
     1:-h|1:--help) usage; exit 0 ;;
     1:--uninstall) remove=yes ;;
+    1:--path|2:--path) ;;
     2:--binary) binary=$2; [ -n "$binary" ] || fail "実行ファイルを指定してください。" ;;
     *) usage >&2; exit 2 ;;
 esac
@@ -44,6 +46,66 @@ case "$prefix" in
 esac
 dest=$prefix/bin/ql
 record=$prefix/share/ql/install.cksum
+
+# 起動ファイルを編集するのは、導入後に --path を指定したときだけ。
+# $HOME と $PATH は端末の起動時に展開する。
+# shellcheck disable=SC2016
+if [ "${1-}" = --path ]; then
+    [ -x "$dest" ] || fail "$dest がありません。先に ./install.sh を実行してください。"
+    shell=${2:-${SHELL:-}}
+    shell=${shell##*/}
+    dir=$prefix/bin
+    case "$dir" in *:*|*'
+'*) fail "PATH に指定できないディレクトリです。" ;; esac
+    if [ "$dir" = "$HOME/.local/bin" ]; then
+        dir='"$HOME/.local/bin"'
+    else
+        # カスタムの導入先はシェルに展開させず、文字列として保存する。
+        case "$shell" in
+            fish) dir=$(printf '%s' "$dir" | sed 's/\\/\\\\/g') ;;
+            tcsh|csh) dir=$(printf '%s' "$dir" | sed 's/!/\\!/g') ;;
+        esac
+        dir="'$(printf '%s' "$dir" | sed "s/'/'\\\\''/g")'"
+    fi
+    line=$(printf 'case ":${PATH-}:" in *:%s:*) ;; *) export PATH=%s${PATH:+":$PATH"} ;; esac' "$dir" "$dir")
+    case "$shell" in
+        zsh) set -- "${ZDOTDIR:-$HOME}/.zshrc" ;;
+        bash)
+            # ログイン時は先に見つかったファイルだけを読む。既存の設定を隠さない。
+            for login in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
+                [ ! -r "$login" ] || break
+            done
+            set -- "$HOME/.bashrc" "$login"
+            ;;
+        sh|dash|ksh) set -- "$HOME/.profile" ;;
+        fish)
+            set -- "${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish"
+            line=$(printf 'contains -- %s $PATH; or set -gx PATH %s $PATH' "$dir" "$dir")
+            ;;
+        tcsh|csh)
+            if [ "$shell" = tcsh ] && [ -f "$HOME/.tcshrc" ]; then
+                set -- "$HOME/.tcshrc"
+            else
+                set -- "$HOME/.cshrc"
+            fi
+            # csh の !~ は引用符内でもパターンを解釈する。
+            pattern=$(printf '%s' "$dir" | sed 's/[[*?]/[&]/g')
+            line=$(printf 'if ( ":${PATH}:" !~ *:%s:* ) setenv PATH %s:"$PATH"' "$pattern" "$dir")
+            ;;
+        *) fail "シェルを指定してください（zsh, bash, sh, dash, ksh, fish, tcsh, csh）。" ;;
+    esac
+    for rc do
+        mkdir -p "$(dirname "$rc")"
+        if [ -e "$rc" ] || [ -L "$rc" ]; then
+            [ -f "$rc" ] && [ -r "$rc" ] || fail "起動ファイルを確認してください。$rc"
+            grep -Fqx "$line" "$rc" && continue
+        fi
+        printf '\n# ql\n%s\n' "$line" >> "$rc"
+        printf '%s に PATH の設定を追加しました。\n' "$rc"
+    done
+    printf '新しい端末で ql --help を実行してください。\n'
+    exit 0
+fi
 
 # 名前の同じ別のコマンドや、利用者が差し替えた実行ファイルを自動では消さない。
 managed=no
@@ -118,5 +180,5 @@ mv -f "$note" "$record"
 note=
 printf '%s を %s に導入しました。\n' "$version" "$dest"
 if [ "$(command -v ql || :)" != "$dest" ]; then
-    printf 'ql を使うには %s/bin を PATH の先頭に追加してください。\n' "$prefix"
+    printf '新しい端末でも ql を使うには ./install.sh --path を実行してください。\n'
 fi
