@@ -1,4 +1,4 @@
-# <img src="assets/ql_logo.svg" alt="" width="44" height="44"> ql 1.0.0
+# ql
 
 [English](README.md) · 日本語
 
@@ -8,13 +8,7 @@
 
 ## インストール
 
-[リリースページ](https://github.com/sugtog/ql/releases/tag/v1.0.0)から、環境に合うアーカイブと、同じ名前の末尾に `.sha256` が付いたファイルをダウンロードします。Linux では `getconf GNU_LIBC_VERSION` で glibc のバージョンを確認してください。
-
-| 環境 | アーカイブ |
-|---|---|
-| Apple Silicon 搭載 Mac | `ql-1.0.0-aarch64-apple-darwin.tar.gz` |
-| x86-64 Linux、glibc 2.35 以上 | `ql-1.0.0-x86_64-unknown-linux-gnu.tar.gz` |
-| x86-64 Linux、glibc 2.28～2.34 | `ql-1.0.0-x86_64-unknown-linux-gnu-glibc2.28.tar.gz` |
+[リリースページ](https://github.com/sugtog/ql/releases/latest)から、お使いの環境に合うアーカイブと、対応する `.sha256` ファイルをダウンロードします。macOS では Apple Silicon 版を選びます。x86-64 Linux では `getconf GNU_LIBC_VERSION` の出力をリリースページの対応表と照らし合わせてください。
 
 ql の実行には Cairo と FreeType が必要です。netCDF の読み込みには netCDF-C、GRIB の読み込みには ecCodes、動画の保存には FFmpeg も用意します。macOS では `brew install cairo freetype netcdf eccodes ffmpeg` でまとめてインストールできます。
 
@@ -23,7 +17,7 @@ ql の実行には Cairo と FreeType が必要です。netCDF の読み込み�
 ```sh
 ./install.sh
 export PATH="$HOME/.local/bin:$PATH"
-ql --version
+ql --help
 ```
 
 ソースからビルドする場合も同じ手順です。あらかじめ Rust、Cargo、C コンパイラ、pkg-config と、Cairo、FreeType の開発用ファイルを用意してください。アンインストールするには `./install.sh --uninstall` を実行します。
@@ -79,7 +73,7 @@ save section.pdf
 
 ## SSH 接続先のデータを開く
 
-手元と接続先に同じバージョンの ql をインストールします。手元の端末で `ql host:/data/t.nc` を実行すると、接続先のファイルが開きます。SSH でログインしてから ql を使う場合は、あらかじめ図を表示する側で `ql setup host` を実行します。この設定には手元の OpenSSH 10.0 以上が必要です。接続待ちのセッションには `ql attach host` で接続できます。
+手元と接続先に同じリリースの ql をインストールします。手元の端末で `ql host:/data/t.nc` を実行すると、接続先のファイルが開きます。SSH でログインしてから ql を使う場合は、あらかじめ図を表示する側で `ql setup host` を実行します。この設定には、手元の OpenSSH が `Match sessiontype` に対応している必要があります。接続待ちのセッションには `ql attach host` で接続できます。
 
 データの読み込みや計算、`!pwd` などのシェルコマンドの実行は SSH 接続先で行い、図は手元に表示します。`save destination` で保存先を手元と接続先の間で切り替えられます。
 

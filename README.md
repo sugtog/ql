@@ -1,4 +1,4 @@
-# <img src="assets/ql_logo.svg" alt="" width="44" height="44"> ql 1.0.0
+# ql
 
 English · [日本語](README.ja.md)
 
@@ -8,13 +8,7 @@ English · [日本語](README.ja.md)
 
 ## Install
 
-Download the archive for your system and its `.sha256` file from [Releases](https://github.com/sugtog/ql/releases/tag/v1.0.0). On Linux, check your glibc version with `getconf GNU_LIBC_VERSION`.
-
-| System | Archive |
-|---|---|
-| Apple Silicon Mac | `ql-1.0.0-aarch64-apple-darwin.tar.gz` |
-| x86-64 Linux, glibc 2.35 or later | `ql-1.0.0-x86_64-unknown-linux-gnu.tar.gz` |
-| x86-64 Linux, glibc 2.28–2.34 | `ql-1.0.0-x86_64-unknown-linux-gnu-glibc2.28.tar.gz` |
+Download the archive for your system and its matching `.sha256` file from [Releases](https://github.com/sugtog/ql/releases/latest). Choose the Apple Silicon build for macOS. On x86-64 Linux, run `getconf GNU_LIBC_VERSION` and select the build listed for your glibc on the release page.
 
 ql requires Cairo and FreeType. Use netCDF-C for netCDF files, ecCodes for GRIB, and FFmpeg for animations. On macOS, run `brew install cairo freetype netcdf eccodes ffmpeg`.
 
@@ -23,7 +17,7 @@ Verify the download with `shasum -a 256 -c FILE.tar.gz.sha256` (macOS) or `sha25
 ```sh
 ./install.sh
 export PATH="$HOME/.local/bin:$PATH"
-ql --version
+ql --help
 ```
 
 To build from source, run the same installer with Rust, Cargo, a C compiler, pkg-config, and development files for Cairo and FreeType. To uninstall, run `./install.sh --uninstall`.
@@ -79,7 +73,7 @@ Use coordinates (`lev 850`), indices (`time #1..#8`, one-based by default), or k
 
 ## Work over SSH
 
-Install the same release on both machines. Run `ql host:/data/t.nc` locally to open a remote file. For interactive SSH logins, run `ql setup host` on the display computer first (OpenSSH 10.0 or later). Use `ql attach host` to connect to a waiting session.
+Install the same release on both machines. Run `ql host:/data/t.nc` locally to open a remote file. For interactive SSH logins, run `ql setup host` on the display computer first. The local OpenSSH client must support `Match sessiontype`. Use `ql attach host` to connect to a waiting session.
 
 The remote host reads data, computes fields, and runs shell commands such as `!pwd`. Plots open locally. `save destination` switches between local and remote output.
 
