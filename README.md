@@ -16,14 +16,14 @@ Run this line in a terminal. **For SSH, run it once on your laptop and once on e
 curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
 ```
 
-The installer detects the operating system, CPU architecture, and Linux glibc version. It downloads the matching release, installs `~/.local/bin/ql`, and adds the directory to your login shell’s startup files. No administrator privileges are needed.
+The installer detects the operating system and CPU architecture. On Linux it also checks that glibc meets the minimum requirement. It installs `~/.local/bin/ql` and adds the directory to your login shell’s startup files. No administrator privileges are needed.
 
 **Open a new terminal or reconnect over SSH** to use `ql` from any directory. In the current terminal, use `~/.local/bin/ql`.
 
 <details>
 <summary>Supported systems, libraries, and manual installation</summary>
 
-Binary releases support Apple Silicon Macs and x86-64 Linux with glibc. The installer uses `curl` and `tar`. Both machines need Cairo and FreeType. Install netCDF-C for netCDF files and ecCodes for GRIB on the machine that reads the data. FFmpeg is needed where you save animations. On a Mac with Homebrew, `brew install cairo freetype netcdf eccodes ffmpeg` provides these libraries and tools.
+Binary releases support Apple Silicon Macs and x86-64 Linux. All supported Linux distributions use the same archive. The [release page](https://github.com/sugtog/ql/releases/latest) lists the minimum glibc requirement. The installer uses `curl` and `tar`. Both machines need Cairo and FreeType. Install netCDF-C for netCDF files and ecCodes for GRIB on the machine that reads the data. FFmpeg is needed where you save animations. On a Mac with Homebrew, `brew install cairo freetype netcdf eccodes ffmpeg` provides these libraries and tools.
 
 For offline installation, download the appropriate archive from [Releases](https://github.com/sugtog/ql/releases/latest), transfer it to the target machine, and extract it. Run `./install.sh` in the extracted directory, then `./install.sh --path` to configure the shell. To build from source, run the same installer with Rust, Cargo, a C compiler, pkg-config, and development files for Cairo and FreeType.
 
@@ -150,8 +150,6 @@ Use coordinates (`lev 850`), indices (`time #1..#8`, one-based by default), or k
 ## Update or uninstall
 
 Run `ql update` on the laptop and again on each server. It downloads the latest stable build for that machine and replaces the executable in its existing installation directory. Your shell settings and ql preferences stay unchanged.
-
-If your copy does not recognize `ql update`, run the one-line installer above.
 
 To uninstall, remove any automatic display entries on the laptop first. Download and extract a [release archive](https://github.com/sugtog/ql/releases/latest), then run `./install.sh --uninstall` in the extracted directory.
 

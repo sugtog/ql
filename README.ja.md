@@ -16,14 +16,14 @@
 curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
 ```
 
-インストーラーが OS と CPU の種類を自動判別します。Linux では glibc のバージョンも判別します。環境に合う配布版をダウンロードして `~/.local/bin/ql` にインストールし、ログインシェルの起動ファイルに検索パスの設定を追加します。管理者権限は不要です。
+インストーラーは OS と CPU の種類を自動判別し、Linux では glibc のバージョンが動作要件を満たすかどうかを調べます。ql を `~/.local/bin/ql` にインストールし、ログインシェルの起動ファイルに検索パスの設定を追加します。管理者権限は不要です。
 
 **新しい端末を開くか、SSH でログインし直すと**、どのディレクトリからでも `ql` を実行できます。今の端末でそのまま使うには `~/.local/bin/ql` と入力してください。
 
 <details>
 <summary>対応環境、必要なライブラリ、手動インストール</summary>
 
-バイナリ配布版は Apple Silicon 搭載 Mac と、glibc を使用する x86-64 Linux に対応しています。インストーラーは `curl` と `tar` を使います。
+バイナリ配布版は Apple Silicon 搭載 Mac と x86-64 Linux に対応しています。Linux 版のアーカイブは、対応するすべてのディストリビューションで共通です。動作に必要な glibc の最低バージョンは[リリースページ](https://github.com/sugtog/ql/releases/latest)に記載しています。インストーラーは `curl` と `tar` を使います。
 
 Cairo と FreeType は手元の PC とサーバーの両方に必要です。データを読み込む側には、netCDF 用に netCDF-C、GRIB 用に ecCodes を用意します。動画を保存する側には FFmpeg が必要です。Homebrew を利用している Mac では `brew install cairo freetype netcdf eccodes ffmpeg` でまとめてインストールできます。
 
@@ -154,8 +154,6 @@ save section.pdf
 ## 更新とアンインストール
 
 手元の PC と各サーバーで、それぞれ `ql update` を実行します。その環境に合う最新の安定版をダウンロードし、現在のインストール先で実行ファイルを置き換えます。シェルや ql の設定は変わりません。
-
-`ql update` を認識しない場合は、「インストール」の冒頭にある 1 行のコマンドを実行してください。
 
 自動表示を設定している場合は、アンインストールの前に手元の PC でその設定を解除してください。[リリースページ](https://github.com/sugtog/ql/releases/latest)からアーカイブをダウンロードして展開し、展開先のディレクトリで `./install.sh --uninstall` を実行します。
 

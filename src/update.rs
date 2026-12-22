@@ -62,8 +62,7 @@ fn linux_build(glibc: &str) -> Result<&'static str> {
     let major: u32 = parts.next().context(UNSUPPORTED)?.parse()?;
     let minor: u32 = parts.next().context(UNSUPPORTED)?.parse()?;
     match (major, minor) {
-        (2, 28..=34) => Ok("x86_64-unknown-linux-gnu-glibc2.28"),
-        (2, 35..) => Ok("x86_64-unknown-linux-gnu"),
+        (2, 28..) => Ok("x86_64-unknown-linux-gnu"),
         _ => anyhow::bail!(UNSUPPORTED),
     }
 }
@@ -260,12 +259,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn select_linux_build_by_runtime_glibc() {
+    fn one_linux_build_for_every_supported_glibc() {
         assert!(linux_build("2.27").is_err());
-        for v in ["2.28", "2.34"] {
-            assert!(linux_build(v).unwrap().ends_with("-glibc2.28"));
-        }
-        for v in ["2.35", "2.39"] {
+        for v in ["2.28", "2.34", "2.35", "2.39"] {
             assert_eq!(linux_build(v).unwrap(), "x86_64-unknown-linux-gnu");
         }
     }

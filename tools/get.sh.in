@@ -25,15 +25,9 @@ platform() {
                 *) fail "Unsupported C library: $libc" ;;
             esac
             case "$minor" in ''|*[!0-9]*) fail "Invalid glibc version: $libc" ;; esac
-            if [ "$minor" -ge 35 ]; then
-                target=x86_64-unknown-linux-gnu
-                digest=@linux@
-            elif [ "$minor" -ge 28 ]; then
-                target=x86_64-unknown-linux-gnu-glibc2.28
-                digest=@el8@
-            else
-                fail "Found $libc. The Linux release requires glibc 2.28 or later."
-            fi
+            [ "$minor" -ge 28 ] || fail "Found $libc. The Linux release requires glibc 2.28 or later."
+            target=x86_64-unknown-linux-gnu
+            digest=@linux@
             return
             ;;
         *) fail "No binary release for $os/$cpu." ;;
