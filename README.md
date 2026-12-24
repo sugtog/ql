@@ -1,12 +1,19 @@
 # ql
 
-English · [日本語](#日本語) · [Commands and shortcuts](#commands-and-shortcuts)
+English · [日本語](#日本語)
 
-**Take a quick look at gridded weather and climate data over SSH.** Run `ql` on the server and the plot opens on your laptop. Files and calculations stay on the server. You can start without copying the files or enabling X11 forwarding.
+**ql** is an interactive viewer for gridded weather and climate data on macOS and Linux. It opens netCDF, GRIB and GrADS files on your computer or on a server over SSH.
 
-**Combine Unix-style commands and keyboard shortcuts with the GUI.** Drag to zoom, pick a pressure level from a menu, then type `anomaly` to see departures from climatology. ql chooses a colormap, range and interval automatically. Let the scale follow the selected region or set it yourself.
+For a quick look at data on a server, run `ql` in your SSH session. The server reads the files and runs the calculations. You see the plot on your laptop without downloading the dataset or setting up X11 forwarding.
 
-**Plot any two axes** from longitude, latitude, time and vertical level. Fix or average over the others. Compute a climatology, integrate through a layer, take a gradient, calculate wind convergence, divergence or curl, or filter the data with a single command. ql reuses loaded grids and parallelizes large jobs to keep exploration fast.
+[Install](#install) · [Quick start over SSH](#quick-start-over-ssh) · [Maps and sections](#maps-and-sections) · [Analysis](#analysis) · [Commands and shortcuts](#commands-and-shortcuts)
+
+## Features
+
+- **Combine the GUI with Unix-style commands and keyboard shortcuts.** Drag to zoom, pick a pressure level from a menu, then type `anomaly` to see departures from climatology.
+- **Plot maps and cross sections.** Choose any two axes from longitude, latitude, time and vertical level. Fix the others or average over a range.
+- **Control the colors.** ql chooses the colormap, range and interval automatically. Let the scale follow the selected region or set it yourself.
+- **Analyze a field with one command.** Compute a climatology, integrate a layer, find a gradient or filter a field. For wind, calculate convergence, divergence or curl. ql reuses loaded grids and parallelizes large jobs to keep these operations fast.
 
 | Tool | Data access and controls | Plotting and analysis |
 |---|---|---|
@@ -27,38 +34,51 @@ curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
 
 The installer selects the build for your machine, installs `~/.local/bin/ql` and adds the directory to your shell's search path. No administrator privileges are needed. **Open a new terminal or reconnect over SSH** to use `ql`.
 
-## Work over SSH
+## Quick start over SSH
 
-Replace `lab` with your SSH host or alias and `/data/era5/q.nc` with a file on that server.
+Replace `lab` with your SSH host or alias and the example paths with files on that server.
 
-**Open a file directly from your laptop** without configuring a display service.
+### Open a file from your laptop
+
+Run this command on your laptop to open a remote file in a local window. No display service is needed.
 
 ```sh
 ql lab:/data/era5/q.nc
 ```
 
-**Work from an SSH session.** On your laptop, run `ql setup` once per server, then connect. Setup starts a local display service and adds a host-specific entry to `~/.ssh/config`.
+### Work from a server shell
+
+If you usually log in first, set up automatic display **on your laptop** once per server. This starts a local display service and adds a host-specific entry to `~/.ssh/config`.
 
 ```sh
 ql setup lab
 ssh lab
 ```
 
-On the server, open the files you want to explore.
+**On the server**, open the fields you want to explore. This example uses specific humidity (`q`) and the eastward and northward wind components (`u`, `v`).
 
 ```sh
 cd /data/era5
 ql q.nc u.nc v.nc
 ```
 
-Choose specific humidity (`q`) in the window. With matching wind components, type `wind u v` to add arrows. Type `lev 850` to move to 850 hPa, then press **→** to advance one time step. Type commands in the plot window or at the server's `ql>` prompt and press **Enter**. Keep the SSH connection open. Press **q** on an empty line to return to the server shell.
+### Explore the map
 
-- **Files and output.** `add` browses the server from the directory where you started ql. `!pwd` and other shell commands run on the server. `save map.png` writes to your laptop by default. `save destination` switches sides.
+Keep the SSH connection open. Type commands in the plot window or at the server's `ql>` prompt and press **Enter**.
+
+1. Select `q` in the window, then type `wind u v` to overlay wind vectors.
+2. Type `lev 850` to select 850 hPa. Press **→** to step forward in time.
+3. Drag over a region to zoom in. Use `save map.png` to save the result on your laptop.
+4. Press **q** on an empty line to return to the server shell.
+
+### SSH options
+
+- **Files and output.** `add` browses the server from the directory where you started ql. `!pwd` and other shell commands run on the server. `save destination` switches the output location between laptop and server.
 - **Already logged in.** If ql is waiting for a display, leave it running. In another terminal on your laptop, run `ql attach lab` or `ql attach lab ID` using the displayed session ID.
 - **Jump hosts.** Use the final server's alias with `ProxyJump`. Only the two endpoints need ql. Automatic display requires OpenSSH support for `Match sessiontype` and Unix socket forwarding. If unavailable, open the file directly from your laptop.
 - **Manage setup.** Run `ql setup lab --remove` on the laptop to remove the entry. Add `--dry-run` to either setup command to preview changes.
 
-## Open other data
+## Data sources
 
 ql reads netCDF, GRIB1/2 and GrADS files (`.ctl` with binary data). Longitude and latitude coordinates must be one-dimensional.
 
@@ -71,9 +91,11 @@ ql reads netCDF, GRIB1/2 and GrADS files (`.ctl` with binary data). Longitude an
 
 For public ERA5, use `final` for the finalized record or `all` to include provisional data. You can also name fields with `--vars` (or `--var`, `--field`) and specify `--time TIME` or `--range START END`. Run `ql --help` (`ql -h`, `ql help`) for launch options or `ql --version` for the installed version.
 
-## Choose a map or section
+## Maps and sections
 
-In `axes X Y`, the first axis runs horizontally and the second vertically. Supply the remaining coordinates in **`lon`, `lat`, `time`, `lev` order**, skipping displayed or absent axes. A single value fixes the coordinate. A range averages over it. For example, omit the final `850` in the longitude–time command if the file has no level axis.
+Use `axes X Y` to choose the horizontal and vertical axes. For example, `axes lat lev 135E #1` draws a north–south section along 135°E at the first time step.
+
+Supply the remaining coordinates in **`lon`, `lat`, `time`, `lev` order**, skipping displayed or absent axes. A single value fixes a coordinate. A range averages over it. Omit the final `850` in the longitude–time example if the file has no level axis.
 
 | Plot | Example for pressure-level data |
 |---|---|
@@ -86,7 +108,11 @@ In `axes X Y`, the first axis runs horizontally and the second vertically. Suppl
 
 Use `transpose` to swap axes, `log` for a logarithmic vertical axis, `reverse` to reverse time and `axes map` to return to the previous map.
 
-For the demo’s Hovmöller diagram, open daily specific humidity at 850 hPa from 7 March 2017 through 25 December 2018. On a time axis, `time` narrows the **display** to January–February 2018, keeping 300 days on each side for the filter.
+### Filter a longitude–time section
+
+To reproduce the Hovmöller diagram in the demo, open daily specific humidity at 850 hPa from 7 March 2017 through 25 December 2018. The following commands average over 5°S–5°N and isolate variations with periods of 20–100 days.
+
+On a time axis, `time` narrows the display to January–February 2018 while keeping 300 days on each side for the filter.
 
 ```text
 lon 30 210; axes lon time 5S..5N 850
@@ -95,7 +121,7 @@ filter time lanczos bandpass 20d 100d
 save hov.png
 ```
 
-## Calculate a field
+## Analysis
 
 Type a command and press **Enter**, or open `analysis` to choose an operation. The examples are independent. Use `analysis off` to clear a mean, integral or derivative.
 
@@ -112,7 +138,9 @@ Type a command and press **Enter**, or open `analysis` to choose an operation. T
 
 Press **Enter** on an empty line or right-click the plot for `menu`. Type `help` for actions available in the current view. Open a group directly with `view`, `map`, `plot`, `sections`, `analysis` or `prefs`. Use `language en` or `language ja` to switch interface language.
 
-### With an empty command line
+### Keyboard shortcuts
+
+Use these keys when the command line is empty.
 
 | Keys | Action | Keys | Action |
 |---|---|---|---|
@@ -126,11 +154,13 @@ Press **Enter** on an empty line or right-click the plot for `menu`. Type `help`
 
 **Ctrl+C interrupts an operation in progress.** It toggles climatology only at an idle, empty prompt. During startup, **Esc** or **q** also cancels opening the file.
 
-### In the plot window
+### Mouse and window controls
 
 - **Drag** to zoom. **Hover** to read values. **Click** to pin a point, move it with the arrow keys and press **Enter** for its time series. **Shift+click** opens the series directly. Hold an arrow key to repeat. **Esc** cancels a selection or clears a reference line.
 - Click the time, level or colorbar to change it. Scroll to step through time, or scroll over the level label to change levels. Confirm the time slider with **Enter**. The level slider applies on release.
 - Outside full screen, use **Cmd** or **Ctrl** with **+**, **=** or **−** to resize the window. On macOS, **Ctrl+click** also opens the context menu. **Cmd+W** or **Cmd+Q** closes the window (**Super+W** or **Super+Q** on Linux).
+
+### Command reference
 
 <details>
 <summary>Coordinates, playback and time series</summary>
@@ -195,13 +225,20 @@ To uninstall, first remove each automatic display entry with `ql setup lab --rem
 
 # 日本語
 
-[English](#ql) · [コマンドとショートカット](#コマンドとショートカット)
+[English](#ql)
 
-**SSH 接続先の気象・気候の格子データを、手元の PC ですぐに可視化できます。** サーバーで `ql` を実行すると、手元に図が開きます。ファイルの読み込みも計算もサーバー側で行うので、事前にデータをコピーしたり、X11 転送を設定したりする必要はありません。
+**ql** は、macOS と Linux で気象・気候の格子データを可視化する対話型ビューアです。手元の PC や SSH 接続先にある netCDF、GRIB、GrADS のファイルを開けます。
 
-**Unix でおなじみのキー操作や短いコマンドと、GUI での操作を併用できます。** たとえば、地図をドラッグして拡大し、メニューで気圧面を選んでから、`anomaly` と入力して気候値からの偏差を表示できます。カラーマップ、色の範囲、階級幅は自動で決まります。表示領域に合わせて色の範囲を調整することも、手動で指定することもできます。
+サーバー上のデータをすぐに見たいときは、SSH でログインして `ql` を実行します。データの読み込みと計算はサーバー側で行い、図は手元の PC に表示します。ファイルのダウンロードも X11 転送の設定も不要です。
 
-**経度・緯度・時間・鉛直のうち、任意の 2 軸で作図できます。** 残りの軸は、座標を固定するか、範囲を指定して平均します。気候値や勾配の計算、鉛直積分、水平風の収束・発散や回転の計算、フィルター処理も、それぞれコマンド 1 つで実行できます。読み込み済みの格子値を再利用し、負荷の大きな処理は並列化して、図の切り替えを速くしています。
+[インストール](#インストール) · [SSH で使う](#ssh-で使う) · [地図と断面図](#地図と断面図) · [解析](#解析) · [コマンドとショートカット](#コマンドとショートカット)
+
+## 主な機能
+
+- **GUI とコマンドを併用**　マウス操作に加えて、Unix でおなじみのキー操作や短いコマンドも使えます。たとえば、地図をドラッグして拡大し、メニューで気圧面を選び、`anomaly` と入力して気候値からの偏差を表示できます。
+- **地図と断面図を描く**　経度・緯度・時間・鉛直のうち、任意の 2 軸を選べます。残りの軸は、座標を固定するか、範囲を指定して平均します。
+- **配色の自動調整と手動設定**　カラーマップ、色の範囲、階級幅は自動で決まります。表示領域に合わせて色の範囲を調整することも、手動で指定することもできます。
+- **コマンド 1 つで解析**　気候値や勾配の計算、鉛直積分、フィルター処理のほか、水平風の収束・発散や回転も求められます。読み込み済みの格子値を再利用し、負荷の大きな処理は並列化して、計算時間を短縮します。
 
 | ツール | データの開き方と操作方法 | 作図・解析機能 |
 |---|---|---|
@@ -222,38 +259,51 @@ curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
 
 インストーラーが環境に合う実行ファイルを選び、`~/.local/bin/ql` にインストールして、シェルの検索パスにそのディレクトリを追加します。管理者権限は不要です。**新しい端末を開くか、SSH でログインし直すと**、`ql` を実行できます。
 
-## SSH 接続先のデータを開く
+## SSH で使う
 
-`lab` は普段使っている SSH のホスト名または別名に、`/data/era5/q.nc` はサーバー上のファイルのパスに置き換えてください。
+以下の例では、`lab` を普段使っている SSH のホスト名または別名に、ファイルのパスをサーバー上の実際のパスに置き換えてください。
 
-**手元の PC から直接開く場合**は、次の 1 行で図を表示できます。表示用サービスの設定は不要です。
+### 手元の PC から直接開く
+
+手元の PC で次の 1 行を実行すると、サーバー上のファイルを手元のウィンドウで開けます。表示用サービスの設定は不要です。
 
 ```sh
 ql lab:/data/era5/q.nc
 ```
 
-**SSH でログインしてから操作する場合**は、手元の PC で接続先ごとに一度だけ `ql setup` を実行し、その後にログインします。手元の PC で表示用サービスが起動し、`~/.ssh/config` に接続先ごとの設定が追加されます。
+### サーバーにログインしてから開く
+
+普段から SSH でログインして作業する場合は、**手元の PC** で接続先ごとに一度だけ自動表示を設定します。手元の PC で表示用サービスが起動し、`~/.ssh/config` に接続先の設定が追加されます。
 
 ```sh
 ql setup lab
 ssh lab
 ```
 
-ログインしたサーバーで、調べたいファイルを開きます。
+**サーバー側** で、調べたい変数のファイルを開きます。ここでは比湿（`q`）、東西風（`u`）、南北風（`v`）を使います。
 
 ```sh
 cd /data/era5
 ql q.nc u.nc v.nc
 ```
 
-手元に開いたウィンドウで比湿（`q`）を選びます。対応する東西風と南北風があれば、`wind u v` で風ベクトルを重ねられます。`lev 850` で 850 hPa 面に切り替え、**→** で時刻を 1 コマ進めます。コマンドは図のウィンドウかサーバーの `ql>` プロンプトに入力し、**Enter** で実行します。操作中は SSH 接続を維持してください。入力欄が空のときに **q** を押すと、サーバーのシェルに戻ります。
+### 地図を操作する
 
-- **ファイルの選択と保存先**　`add` では、サーバーで ql を起動したディレクトリを起点にファイルを選べます。`!pwd` などのシェルコマンドはサーバー側で実行されます。`save map.png` は既定では手元の PC に保存します。`save destination` で保存先を手元とサーバーの間で切り替えます。
+操作中は SSH 接続を維持してください。コマンドは図のウィンドウかサーバーの `ql>` プロンプトに入力し、**Enter** で実行します。
+
+1. ウィンドウで `q` を選び、`wind u v` で比湿の分布に風ベクトルを重ねます。
+2. `lev 850` で 850 hPa 面に切り替え、**→** で時刻を 1 コマ進めます。
+3. 見たい範囲をドラッグして拡大します。`save map.png` で図を手元の PC に保存します。
+4. 入力欄が空のときに **q** を押すと、サーバーのシェルに戻ります。
+
+### SSH 接続時の設定と操作
+
+- **ファイルの選択と保存先**　`add` では、サーバーで ql を起動したディレクトリを起点にファイルを選べます。`!pwd` などのシェルコマンドはサーバー側で実行されます。`save destination` で保存先を手元の PC とサーバーの間で切り替えます。
 - **ログイン済みのサーバーで ql が接続待ちになった場合**　ql を終了せず、手元の PC で別の端末を開き、`ql attach lab` を実行します。セッションを指定する場合は、表示された ID を使って `ql attach lab ID` を実行します。
 - **踏み台を経由する場合**　`ProxyJump` を設定した最終接続先の別名を使います。ql が必要なのは手元の PC と最終接続先だけです。自動表示には、`Match sessiontype` に対応した OpenSSH と Unix ソケット転送の許可が必要です。利用できない場合は、手元の PC から直接開いてください。
 - **設定の解除と確認**　手元の PC で `ql setup lab --remove` を実行すると、接続先の設定を解除できます。登録・解除のどちらも、`--dry-run` を付けると変更内容だけを確認できます。
 
-## 手元のファイルやクラウドのデータを開く
+## データの種類と開き方
 
 netCDF、GRIB1/2、GrADS（`.ctl` とバイナリデータ）に対応しています。経度と緯度の座標がそれぞれ 1 次元の格子を扱います。
 
@@ -266,9 +316,11 @@ netCDF、GRIB1/2、GrADS（`.ctl` とバイナリデータ）に対応してい�
 
 公開 ERA5 の確定値を全期間にわたって開くには `final`、暫定値も含めるには `all` を指定します。変数は `--vars`（または `--var`、`--field`）、時刻は `--time TIME`、期間は `--range START END` でも指定できます。起動オプションは `ql --help`（`ql -h`、`ql help`）、インストール済みのバージョンは `ql --version` で確認できます。
 
-## 地図と断面図の軸を選ぶ
+## 地図と断面図
 
-`axes X Y` の第 1 引数が横軸、第 2 引数が縦軸です。続けて、表示する 2 軸とデータにない軸を飛ばし、残りの座標を **`lon`、`lat`、`time`、`lev` の順**に指定します。値を 1 つ指定するとその座標に固定し、範囲を指定するとその区間で平均します。たとえば、鉛直軸のないファイルで経度時間断面図を描く場合は、下の例の末尾の `850` を省きます。
+`axes X Y` で横軸と縦軸を指定します。たとえば、`axes lat lev 135E #1` と入力すると、最初の時刻について、東経 135°に沿った南北断面図が描けます。
+
+表示する 2 軸とデータにない軸を除き、残りの座標を **`lon`、`lat`、`time`、`lev` の順**に指定します。値を 1 つ指定するとその座標に固定し、範囲を指定するとその区間で平均します。鉛直軸のないファイルで経度時間断面図を描く場合は、下の例の末尾の `850` を省きます。
 
 | 図の種類 | 気圧面データでの指定例 |
 |---|---|
@@ -281,7 +333,11 @@ netCDF、GRIB1/2、GrADS（`.ctl` とバイナリデータ）に対応してい�
 
 `transpose` で縦横の軸を入れ替え、`log` で鉛直軸の対数表示を切り替え、`reverse` で時間軸の向きを反転します。`axes map` で直前の地図に戻ります。
 
-操作例のホフメラー図を描くには、850 hPa 面の比湿の日平均データを 2017 年 3 月 7 日から 2018 年 12 月 25 日まで開きます。時間軸のある図で `time` を使うと、**表示期間**を 2018 年 1～2 月に絞りながら、前後各 300 日分のデータをフィルター処理に使えます。
+### 経度時間断面図にフィルターをかける
+
+操作例のホフメラー図を描くには、850 hPa 面の比湿の日平均データを 2017 年 3 月 7 日から 2018 年 12 月 25 日まで開きます。次のコマンドで南緯 5°～北緯 5°の平均を求め、20～100 日周期の変動を抽出します。
+
+時間軸のある図で `time` を使うと、表示期間を 2018 年 1～2 月に絞りながら、前後各 300 日分のデータをフィルター処理に使えます。
 
 ```text
 lon 30 210; axes lon time 5S..5N 850
@@ -290,7 +346,7 @@ filter time lanczos bandpass 20d 100d
 save hov.png
 ```
 
-## データを解析する
+## 解析
 
 コマンドを入力して **Enter** を押すか、`analysis` で解析メニューを開いて操作を選びます。以下の例はそれぞれ独立しています。平均・積分・微分を解除するには `analysis off` を使います。
 
@@ -307,7 +363,9 @@ save hov.png
 
 入力欄が空のときに **Enter** を押すか、図を右クリックすると操作メニュー（`menu`）が開きます。`help` で現在の図に使える操作を確認できます。`view`、`map`、`plot`、`sections`、`analysis`、`prefs` で各メニューを直接開けます。表示言語は `language en` で英語、`language ja` で日本語に切り替えます。
 
-### 入力欄が空のとき
+### キーボードショートカット
+
+入力欄が空のときに使えます。
 
 | キー | 操作 | キー | 操作 |
 |---|---|---|---|
@@ -321,11 +379,13 @@ save hov.png
 
 **処理中に Ctrl+C を押すと、処理が中断されます。** 気候値の表示を切り替えられるのは、処理が終わり、入力欄が空のときです。起動時のファイル読み込みは **Esc** または **q** でも中止できます。
 
-### 図のウィンドウでの操作
+### マウスとウィンドウの操作
 
 - **ドラッグ** で表示範囲を拡大できます。**ポインターを合わせる** と、その地点の値が表示されます。**クリック** で位置を固定し、矢印キーで格子点を移動して **Enter** を押すと、その地点の時系列が開きます。**Shift+クリック** でも直接開けます。矢印キーは長押しで連続移動、**Esc** は選択の取り消しや参照線の解除に使います。
 - 時刻、高度・気圧面、カラーバーはクリックして変更できます。スクロールで時刻を進めたり戻したりできます。高度・気圧面のラベル上でスクロールすると層が切り替わります。スライダーで選んだ時刻は **Enter** で確定し、層はドラッグを終えると切り替わります。
 - 全画面表示でないときは **Cmd** または **Ctrl** と **+**、**=**、**−** のいずれかを同時に押すとウィンドウを拡大・縮小できます。macOS では **Ctrl+クリック** でも操作メニューが開きます。ウィンドウを閉じるには **Cmd+W** または **Cmd+Q**（Linux では **Super+W** または **Super+Q**）を使います。
+
+### コマンド一覧
 
 <details>
 <summary>座標の指定、再生、時系列</summary>
