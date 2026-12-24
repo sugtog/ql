@@ -2,27 +2,32 @@
 
 English · [日本語](#日本語)
 
-**ql** is an interactive viewer for gridded weather and climate data on macOS and Linux. It opens netCDF, GRIB and GrADS files on your computer or on a server over SSH.
+**ql** is a fast, lightweight viewer for gridded weather and climate data on macOS and Linux. It combines a modern graphical interface with Unix-style commands and keyboard shortcuts.
 
-For a quick look at data on a server, run `ql` in your SSH session. The server reads the files and runs the calculations. You see the plot on your laptop without downloading the dataset or setting up X11 forwarding.
+ql is designed for a **quick look over SSH**. The server reads your netCDF, GRIB or GrADS grid files and runs the calculations. You see the plot on your laptop without downloading the dataset or setting up X11 forwarding. You can also open local files.
+
+You can inspect derived fields as easily as the original data. For example, open specific humidity and enter `integral lev 1000..500` to map the water vapor content between 1000 and 500 hPa in kg m⁻², without creating an intermediate file.
 
 [Install](#install) · [Quick start over SSH](#quick-start-over-ssh) · [Maps and sections](#maps-and-sections) · [Analysis](#analysis) · [Commands and shortcuts](#commands-and-shortcuts)
 
+![Opening ERA5 data over SSH, overlaying wind on humidity, integrating a layer, plotting anomalies, filtering a section and inspecting a time series](assets/demo/en.gif)
+
 ## Features
 
-- **Combine the GUI with Unix-style commands and keyboard shortcuts.** Drag to zoom, pick a pressure level from a menu, then type `anomaly` to see departures from climatology.
-- **Plot maps and cross sections.** Choose any two axes from longitude, latitude, time and vertical level. Fix the others or average over a range.
-- **Control the colors.** ql chooses the colormap, range and interval automatically. Let the scale follow the selected region or set it yourself.
-- **Analyze a field with one command.** Compute a climatology, integrate a layer, find a gradient or filter a field. For wind, calculate convergence, divergence or curl. ql reuses loaded grids and parallelizes large jobs to keep these operations fast.
+- **Use the GUI or the command line.** Every plotting and calculation command available for your view works in both the plot window and the `ql>` prompt. To see departures from climatology, click **Anomaly** in the **Analysis** menu, press **Ctrl+A** or type `anomaly`.
+- **Explore any pair of axes.** Choose two of the available axes from longitude, latitude, time and vertical level. Drag to zoom on a map, follow a vertical profile through time or average over a latitude band to track a signal across longitudes.
+- **Start with automatic colors.** ql selects a colormap for the variable and sets the range and interval from the data. Anomalies use contrasting colors on either side of zero. You can change the palette and levels or let the scale follow the selected region.
+- **Compute a field with one command.** Display a climatology, take a gradient, integrate a layer or apply a filter. For wind, calculate convergence, divergence or curl. ql reuses loaded grids and runs large jobs in parallel when resources permit.
 
-| Tool | Data access and controls | Plotting and analysis |
+### How ql compares
+
+ql bridges the gap between a file viewer and a general-purpose analysis system. One command installs it on each machine. You can then check a derived field without writing a script.
+
+| Task | When to use ql | When another tool is a better fit |
 |---|---|---|
-| **ql** | Local files or SSH, with commands, shortcuts and menus | All six axis pairs, wind overlays, automatic color scales, climatology and filters |
-| [Panoply](https://www.giss.nasa.gov/tools/panoply/) | Desktop GUI for files, THREDDS and OPeNDAP catalogs | Maps, array slices and arithmetic on two fields |
-| [Ncview](https://manpages.debian.org/unstable/ncview/ncview.1.en.html) | X11 controls for netCDF files | Animated 2D slices, adjustable color limits and point-and-click line plots |
-| [GrADS](https://github.com/j-m-adams/GrADS) | Commands and scripts for gridded and station data | Dimension selection, nested expressions and scripted plots |
-
-![Opening ERA5 data over SSH, overlaying wind on humidity, integrating a layer, plotting anomalies, filtering a section and inspecting a time series](assets/demo/en.gif)
+| Browse a time sequence | Step through a remote dataset over SSH and switch from a map to a filtered section. | [Ncview](https://manpages.debian.org/unstable/ncview/ncview.1.en.html) is a simple choice for looping through netCDF slices in X11. It caches frames for replay. |
+| Make a map | Start with automatic colors, contour intervals and units, then adjust them in the plot window. | [Panoply](https://www.giss.nasa.gov/tools/panoply/) offers over 200 projections compared with nine in ql, plus THREDDS and OPeNDAP catalog browsing. |
+| Calculate a field | Switch between a field, its climatology and its anomalies in the same window. | [GrADS](https://github.com/j-m-adams/GrADS) offers more flexibility for custom formulas, nested expressions and scripted analyses. |
 
 ## Install
 
@@ -227,27 +232,32 @@ To uninstall, first remove each automatic display entry with `ql setup lab --rem
 
 [English](#ql)
 
-**ql** は、macOS と Linux で気象・気候の格子データを可視化する対話型ビューアです。手元の PC や SSH 接続先にある netCDF、GRIB、GrADS のファイルを開けます。
+**ql** は、気象・気候の格子データを扱う軽量・高速なクイックルックツールです。macOS と Linux で動作し、モダンな GUI と Unix でおなじみのコマンドやキーボードショートカットを併用できます。
 
-サーバー上のデータをすぐに見たいときは、SSH でログインして `ql` を実行します。データの読み込みと計算はサーバー側で行い、図は手元の PC に表示します。ファイルのダウンロードも X11 転送の設定も不要です。
+**SSH 経由での利用を前提に設計しています。** サーバー側で netCDF、GRIB、GrADS の格子データを読み込んで計算し、図を手元の PC に表示します。データのダウンロードも X11 転送の設定も不要です。手元のファイルも開けます。
+
+研究で使う量をその場で計算し、元の変数と同じように手軽に確認できます。たとえば、比湿のデータを開いて `integral lev 1000..500` と入力すると、1000～500 hPa の層に含まれる水蒸気量（kg m⁻²）の分布を地図で確認できます。中間ファイルを作る必要はありません。
 
 [インストール](#インストール) · [SSH で使う](#ssh-で使う) · [地図と断面図](#地図と断面図) · [解析](#解析) · [コマンドとショートカット](#コマンドとショートカット)
 
+![SSH 経由で ERA5 を開き、比湿に風ベクトルを重ね、比湿の鉛直積分と気候値からの偏差を表示する。断面図にフィルターをかけ、時系列を調べる](assets/demo/ja.gif)
+
 ## 主な機能
 
-- **GUI とコマンドを併用**　マウス操作に加えて、Unix でおなじみのキー操作や短いコマンドも使えます。たとえば、地図をドラッグして拡大し、メニューで気圧面を選び、`anomaly` と入力して気候値からの偏差を表示できます。
-- **地図と断面図を描く**　経度・緯度・時間・鉛直のうち、任意の 2 軸を選べます。残りの軸は、座標を固定するか、範囲を指定して平均します。
-- **配色の自動調整と手動設定**　カラーマップ、色の範囲、階級幅は自動で決まります。表示領域に合わせて色の範囲を調整することも、手動で指定することもできます。
-- **コマンド 1 つで解析**　気候値や勾配の計算、鉛直積分、フィルター処理のほか、水平風の収束・発散や回転も求められます。読み込み済みの格子値を再利用し、負荷の大きな処理は並列化して、計算時間を短縮します。
+- **GUI とコマンドラインを併用**　現在の図で使える作図・解析コマンドは、図のウィンドウでも端末の `ql>` プロンプトでもすべて実行できます。たとえば、気候値からの偏差を表示するには、「解析」メニューで「偏差」をクリックするか、**Ctrl+A** を押すか、`anomaly` と入力します。
+- **任意の 2 軸で作図**　経度・緯度・時間・鉛直のうち、データに含まれる任意の 2 軸を選べます。地図をドラッグして拡大したり、時間高度断面図で鉛直分布の変化を見たり、緯度帯で平均した経度時間断面図で変動が東西に伝わる様子を追ったりできます。
+- **配色を自動調整**　変数に応じてカラーマップを選び、データから色の範囲と階級幅を決めます。偏差は 0 を中心に、正負を対照的な色で示します。配色や階級を手動で変更したり、表示領域に合わせて色の範囲を自動調整したりできます。
+- **コマンド 1 つで解析**　気候値の表示、勾配の計算、鉛直積分、フィルター処理のほか、水平風の収束・発散や回転も求められます。読み込み済みの格子値を再利用し、計算資源に余裕があれば負荷の大きな処理を並列化します。
 
-| ツール | データの開き方と操作方法 | 作図・解析機能 |
+### ほかのツールとの使い分け
+
+ql は、データビューアと汎用解析ツールの中間に位置します。各端末やサーバーにコマンド 1 つでインストールでき、スクリプトを書かずに、研究に必要な量をその場で計算して確認できます。
+
+| 作業 | ql が向いている場合 | ほかのツールが向いている場合 |
 |---|---|---|
-| **ql** | 手元または SSH 接続先のファイルを、コマンド、ショートカット、メニューで操作 | 全 6 通りの軸の組み合わせ、風ベクトルの重ね描き、配色の自動調整、気候値の計算、フィルター処理 |
-| [Panoply](https://www.giss.nasa.gov/tools/panoply/) | デスクトップの GUI からファイルや THREDDS・OPeNDAP のカタログを開く | 地図の描画、多次元配列の断面表示、2 つの場の演算 |
-| [Ncview](https://manpages.debian.org/unstable/ncview/ncview.1.en.html) | X11 の GUI で netCDF ファイルを操作 | 2 次元断面のアニメーション、色の範囲の調整、クリックした地点の折れ線グラフ |
-| [GrADS](https://github.com/j-m-adams/GrADS) | コマンドやスクリプトで格子データと地点観測データを操作 | 次元の選択、関数や式を組み合わせた計算、スクリプトによる作図の自動化 |
-
-![SSH 経由で ERA5 を開き、比湿に風ベクトルを重ね、比湿の鉛直積分と気候値からの偏差を表示する。断面図にフィルターをかけ、時系列を調べる](assets/demo/ja.gif)
+| 時間変化を追う | SSH 接続先のデータを時刻順に見ながら、地図からフィルターをかけた断面図に切り替えたいとき。 | X11 で netCDF の断面を繰り返し再生するには [Ncview](https://manpages.debian.org/unstable/ncview/ncview.1.en.html) が手軽です。表示したコマをキャッシュして再生に使います。 |
+| 地図を描く | 配色、等値線間隔、単位を自動で決め、図を見ながら調整したいとき。 | [Panoply](https://www.giss.nasa.gov/tools/panoply/) は 200 種類を超える投影法に対応し（ql は 9 種類）、THREDDS や OPeNDAP のカタログも閲覧できます。 |
+| データを解析する | 同じウィンドウで元の場、気候値、偏差を切り替えて見比べたいとき。 | 独自の計算式を使ったり、式を入れ子にしたり、解析をスクリプトで自動化したりするには [GrADS](https://github.com/j-m-adams/GrADS) が適しています。 |
 
 ## インストール
 
