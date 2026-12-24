@@ -2,9 +2,9 @@
 
 ## ERA5 demonstration
 
-The English and Japanese recordings show ql displaying six-hourly ERA5 air temperatures from [WeatherBench 2](https://weatherbench2.readthedocs.io/en/latest/data-guide.html). The display uses every second longitude and latitude on the 0.25° grid from 16 December 2022 to 9 January 2023.
+The recordings use daily means of [ERA5 pressure-level data](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-pressure-levels?tab=overview) on a 0.5° grid. They show specific humidity and wind in January and February 2018, with humidity anomalies relative to 1991–2020. The 850 hPa specific humidity Hovmöller diagram spans 30°E–210°E and uses a 5°S–5°N average. The 20–100 day Lanczos filter uses daily data from 7 March 2017 through 25 December 2018.
 
-Contains modified Copernicus Climate Change Service information 2022–2023. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
+Contains modified Copernicus Climate Change Service information 1991–2020. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
 
 ## Fonts
 

@@ -6,7 +6,7 @@ English · [日本語](README.ja.md)
 
 With data on a server, ql reads files and runs calculations there. The plot opens on your laptop. You can work from either the plot window or the SSH terminal.
 
-![Selecting the 850 hPa level, zooming in on East Asia, and plotting an ERA5 temperature section and a time series in ql](assets/demo/en.gif)
+![Using ql over SSH to map ERA5 specific humidity and wind, integrate humidity, plot anomalies, save a filtered Hovmöller diagram, and inspect a time series](assets/demo/en.gif)
 
 ## Install
 
