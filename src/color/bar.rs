@@ -63,7 +63,7 @@ fn number(v: f64) -> String {
     )
 }
 
-// 降水強度と、0 をまたぐ中立色を含む自動の発散色は、1階級ずつ等幅に描く。
+// 降水強度や 0 の両側をまとめた場合は、各階級を等幅に描く。
 fn fraction(s: &Scale, i: usize, value: f64) -> f64 {
     let n = s.colors.len();
     if s.merged_zero() || s.rain_bins() {
@@ -299,7 +299,10 @@ mod tests {
                 Some([-10., 10., 2.]),
             )?;
             let ticks = labels(&cr, &fonts, &manual, 450., 1.);
-            assert!(ticks.iter().any(|l| l.text == "0" && l.x == 225.));
+            assert_eq!(ticks.len(), manual.levels.len());
+            assert!(ticks.iter().all(|l| l.text != "0"));
+            assert_eq!(ticks[4].x, 200.);
+            assert_eq!(ticks[5].x, 250.);
         }
         let data = image.data().unwrap();
         for i in 1..449 {

@@ -647,6 +647,9 @@ fn read(dir: &Path, name: &str, info: &Description) -> Result<Preset> {
             codec.deserialize(data).context(INVALID)?
         };
         if record.legends.iter().enumerate().any(|(i, l)| {
+            if i == 0 && record.view.levels.is_some() {
+                return false;
+            }
             let basis = record
                 .view
                 .restored_scale

@@ -1182,7 +1182,7 @@ impl Engine {
             }
         }
         if automatic && !fast {
-            bounds.robustify();
+            bounds.robustify(v);
         }
         Ok(bounds)
     }
@@ -1544,7 +1544,7 @@ impl Bounds {
     }
 
     fn finish_estimate(&mut self, fields: &[crate::model::Meta], v: &View, current: &[Layer]) {
-        self.robustify();
+        self.robustify(v);
         // 極値の時刻変化に余裕を持たせる。正のみの場に負の階級を作らない。
         for ((s, observed), layer) in self.color_stats.iter_mut().zip(&self.stats).zip(current) {
             // 発散型は基準面の極値を外向きに丸める。さらに余白を足すと両端の色が空く。
@@ -1571,25 +1571,25 @@ impl Bounds {
 
     /// 外れ値があっても色階級を中心の分布に割り当てる。
     /// 元データの極値・表示値・演算結果は変更しない。
-    fn robustify(&mut self) {
+    fn robustify(&mut self, v: &View) {
         self.color_stats.clone_from(&self.stats);
         for (stats, mut values) in self
             .color_stats
             .iter_mut()
             .zip(std::mem::take(&mut self.samples))
         {
-            Self::trim(stats, &mut values);
+            Self::trim(stats, &mut values, v.filters.active());
         }
     }
 
     fn plane_color(plane: &[f32], mut stats: Stats) -> Stats {
         let mut values = Vec::new();
         Self::sample_plane(&mut values, plane, plane.len(), None);
-        Self::trim(&mut stats, &mut values);
+        Self::trim(&mut stats, &mut values, false);
         stats
     }
 
-    fn trim(stats: &mut Stats, values: &mut [f64]) {
+    fn trim(stats: &mut Stats, values: &mut [f64], filtered: bool) {
         if values.len() < 64 {
             return;
         }
@@ -1600,11 +1600,18 @@ impl Bounds {
         // 通常の分布やゼロが支配的な場の階級はそのまま。長い裾だけを延長色に送る。
         let span = hi - lo;
         if span > 0. {
+            // フィルター後の短いピークは残す。裾の判定には同じ分位点を使い、
+            // 色範囲から除く候補は両端合わせて標本の 0.1%（少数なら各1点）まで。
+            let tail = if filtered {
+                (values.len() / 2000).max(1)
+            } else {
+                cut
+            };
             if lo - stats.min > 0.5 * span {
-                stats.min = lo;
+                stats.min = values[tail];
             }
             if stats.max - hi > 0.5 * span {
-                stats.max = hi;
+                stats.max = values[values.len() - 1 - tail];
             }
         }
     }
@@ -2130,6 +2137,45 @@ fn sampled_anomaly_keeps_eleven_bands_as_time_advances() -> Result<()> {
         assert_eq!(s.extend, [false, t == 1]);
         assert!(s.lines.contains(&0.));
     }
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn filtered_range_keeps_the_signal_and_limits_isolated_extremes() -> Result<()> {
+    let mut v = View::default();
+    v.filters
+        .apply_command(&["time", "lanczos", "bandpass", "20d", "100d"])?;
+    // 頻度の低い正負のピークと孤立した外れ値を含むフィルター後の断面。
+    let mut values = [-1.4_f32, 1.4].repeat(4000);
+    values.extend([-3.2, 3.2].repeat(95));
+    values.extend([-100., 100.]);
+    let layer = Layer {
+        values: values.into(),
+        ..Layer::default()
+    };
+    let fields = [crate::model::Meta::default()];
+    let mut b = Bounds {
+        stats: vec![Stats::plane(&layer.values)],
+        samples: vec![layer.values.iter().copied().map(f64::from).collect()],
+        ..Bounds::default()
+    };
+    b.finish_estimate(&fields, &v, std::slice::from_ref(&layer));
+    let mut f = Frame {
+        view: v,
+        layers: vec![layer],
+        ..Frame::default()
+    };
+    b.apply(&mut f);
+    let scale = crate::render::scale(&f, &fields, 0)?;
+    assert_eq!(scale.outside_counts(&f.layer(0).values), [1, 1]);
+    assert_eq!(
+        scale.levels,
+        [
+            -3.5, -3., -2.5, -2., -1.5, -1., -0.5, 0.5, 1., 1.5, 2., 2.5, 3., 3.5
+        ]
+    );
+    assert_eq!((f.layer(0).min, f.layer(0).max), (-100., 100.));
     Ok(())
 }
 

@@ -231,7 +231,7 @@ pub fn upper_cut(bound: f64) -> f64 {
 }
 
 impl Scale {
-    /// 自動の発散色は 0 の等値線を残し、塗り分けの境界からは除く。
+    /// 0 の等値線を残し、塗り分けの境界からだけ除いた場合。
     fn merged_zero(&self) -> bool {
         self.ticks.len() > self.levels.len()
     }
@@ -249,7 +249,7 @@ impl Scale {
     pub(crate) fn coast_colors(&self) -> impl Iterator<Item = &[u8; 3]> {
         let middle = self
             .merged_zero()
-            .then(|| &self.colors[self.colors.len() / 2]);
+            .then(|| &self.colors[self.levels.partition_point(|&v| v < 0.) - 1]);
         self.colors.iter().chain(middle)
     }
 
@@ -628,10 +628,12 @@ fn build_scale(
     s.lines = s.ticks.clone();
     if s.levels.is_empty() {
         s.levels = s.ticks.clone();
-        if signed && manual.is_none() {
+        // 手動指定では両側に階級がある 0 だけを除き、範囲の端点は残す。
+        if manual.map_or(signed, |[lo, hi, _]| lo < 0. && hi > 0.) {
             s.levels.retain(|&v| v != 0.);
         }
     }
+    let white_zero = manual.is_some() && s.merged_zero();
     let n = s.levels.len() - 1;
     let lo = s.levels[0];
     let width = s.levels[n] - lo;
@@ -640,6 +642,9 @@ fn build_scale(
         .windows(2)
         .enumerate()
         .map(|(i, pair)| {
+            if white_zero && pair[0] < 0. && pair[1] > 0. {
+                return [255; 3];
+            }
             let fraction = if s.rain_bins() {
                 (i as f64 + 0.5) / n as f64
             } else {
@@ -843,7 +848,10 @@ mod tests {
     fn manual_zero_and_overflow() {
         let u = field("u", "m/s");
         let s = scale(&u, false, -20., 12., None, Some([-10., 10., 2.])).unwrap();
-        assert!(s.levels.contains(&0.));
+        assert_eq!(s.levels, [-10., -8., -6., -4., -2., 2., 4., 6., 8., 10.]);
+        assert!(s.lines.contains(&0.));
+        assert_eq!(s.color(-1.), [255; 3]);
+        assert_eq!(s.color(1.), [255; 3]);
         assert_eq!(s.extend, [true, true]);
         assert_eq!(s.color(-20.), s.under);
         assert_eq!(s.color(12.), s.over);
@@ -857,6 +865,24 @@ mod tests {
         ] {
             assert!(scale(&u, false, -20., 12., None, Some(manual)).is_err());
         }
+    }
+
+    #[test]
+    fn manual_merge_requires_an_interior_zero_tick() -> Result<()> {
+        let m = field("t", "°C");
+        let make = |levels| scale(&m, false, -4., 2., Some("viridis_r"), Some(levels));
+        let s = make([-4., 2., 1.])?;
+        assert_eq!(s.levels, [-4., -3., -2., -1., 1., 2.]);
+        assert_eq!(s.color(-1.), [255; 3]);
+        assert_eq!(s.color(0.5), [255; 3]);
+        assert_ne!(s.color(1.), [255; 3]);
+        assert_eq!(s.coast_colors().last(), Some(&[255; 3]));
+        for range in [[0., 2., 1.], [-2., 0., 1.], [-1.5, 1.5, 1.]] {
+            let s = make(range)?;
+            assert_eq!(s.levels, s.ticks);
+            assert!(!s.colors.contains(&[255; 3]));
+        }
+        Ok(())
     }
 
     #[test]
@@ -1029,9 +1055,9 @@ mod tests {
     fn decimal_thresholds_match_f32_data() {
         let m = field("q", "kg/kg");
         let s = scale(&m, false, -0.5, 0.5, None, Some([-0.3, 0.3, 0.1])).unwrap();
-        assert_eq!(s.colors.len(), 6);
+        assert_eq!(s.colors.len(), 5);
         assert!(s.ticks.contains(&0.));
-        assert_eq!(s.color(0.3f32.into()), s.colors[5]);
+        assert_eq!(s.color(0.3f32.into()), s.colors[4]);
         assert_eq!(s.color((-0.3f32).into()), s.colors[0]);
         assert_eq!(s.color(0.3f32.next_up().into()), s.over);
         assert_eq!(s.color((-0.3f32).next_down().into()), s.under);
@@ -1053,7 +1079,7 @@ mod tests {
         let between = |v: f64| (v + f64::from(v as f32)) * 0.5;
         assert_eq!(s.color(between(-0.3)), s.colors[0]);
         assert_eq!(s.color(between(-0.2)), s.colors[1]);
-        assert_eq!(s.color(between(0.3)), s.colors[5]);
+        assert_eq!(s.color(between(0.3)), s.colors[4]);
     }
     #[test]
     fn signed_fields_and_unknowns_follow_different_defaults() {

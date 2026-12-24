@@ -537,6 +537,21 @@ fn v1_preserves_units_contours_and_stats_without_rewriting() -> Result<()> {
 }
 
 #[test]
+fn manual_zero_band_is_not_a_legacy_auto_scale() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let (original, info, mut frame) = sample();
+    frame.layers[0].min = -17.9;
+    frame.layers[0].max = 17.6;
+    frame.view.levels = Some([-20., 20., 5.]);
+    save(temp.path(), "manual", &original, &info, &frame)?;
+    let (loaded, _) = load(temp.path(), "manual", &original)?;
+    assert_eq!(loaded.levels, frame.view.levels);
+    assert!(loaded.restored_scale.is_none());
+    frame.view = loaded;
+    verify(temp.path(), "manual", &info, &frame)
+}
+
+#[test]
 fn saved_seven_band_anomaly_keeps_its_original_levels() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let (original, info, mut frame) = sample();

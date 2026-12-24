@@ -158,7 +158,7 @@ pub(crate) fn rebuild(f: &Frame, v: &View, fields: &[Meta]) -> Result<(Frame, Op
         if b.sampled {
             b.finish_estimate(fields, v, &next.layers);
         } else if automatic {
-            b.robustify();
+            b.robustify(v);
         }
         b.apply(&mut next);
         if b.sampled {
