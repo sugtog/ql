@@ -23,7 +23,7 @@ fn executable(path: &Path, contents: &str) -> anyhow::Result<()> {
 
 fn fixture(home: &Path) -> anyhow::Result<String> {
     let binary = home.join("fixture");
-    executable(&binary, "#!/bin/sh\nprintf 'Viloka 2.0.0\\n'\n")?;
+    executable(&binary, "#!/bin/sh\nprintf 'Viloka 1.0.0\\n'\n")?;
     Ok(binary.to_str().unwrap().to_owned())
 }
 
@@ -181,7 +181,7 @@ fn invalid_binary_leaves_the_managed_copy_intact() -> anyhow::Result<()> {
     let original = fs::read(&dest)?;
     let receipt = fs::read(&record)?;
     for contents in [
-        "#!/bin/sh\nprintf 'Other 2.0.0\\n'\n",
+        "#!/bin/sh\nprintf 'Other 1.0.0\\n'\n",
         "#!/bin/sh\nprintf 'Viloka 1.bad\\n'\n",
         "#!/bin/sh\nexit 1\n",
     ] {
@@ -203,7 +203,7 @@ fn invalid_binary_leaves_the_managed_copy_intact() -> anyhow::Result<()> {
 
 #[test]
 fn replacement_during_version_check_is_preserved() -> anyhow::Result<()> {
-    for version in ["2.0.0", "2.1.0"] {
+    for version in ["1.0.0", "1.0.1"] {
         let dir = tempfile::tempdir()?;
         let home = dir.path();
         let binary = fixture(home)?;
@@ -226,7 +226,7 @@ chmod 755 "$TEST_DEST.next"
 mv -f "$TEST_DEST.next" "$TEST_DEST"
 printf 'viloka-v1 %s\n' "$(cksum < "$TEST_DEST")" > "$TEST_RECORD.next"
 mv -f "$TEST_RECORD.next" "$TEST_RECORD"
-printf 'Viloka 2.0.0\n'
+printf 'Viloka 1.0.0\n'
 "#,
         )?;
         let result = isolated("./install.sh", home)
@@ -289,7 +289,7 @@ fn failed_receipt_rename_restores_the_previous_binary() -> anyhow::Result<()> {
     let receipt = fs::read(&record)?;
     let previous_inode = fs::metadata(&dest)?.ino();
     let candidate = home.join("candidate");
-    executable(&candidate, "#!/bin/sh\nprintf 'Viloka 2.0.0\\n'\n")?;
+    executable(&candidate, "#!/bin/sh\nprintf 'Viloka 1.0.0\\n'\n")?;
     executable(
         &home.join("mv"),
         r#"#!/bin/sh
@@ -321,7 +321,7 @@ fn failed_receipt_rename_does_not_undo_a_later_replacement() -> anyhow::Result<(
     let previous = fs::read(&dest)?;
     let receipt = fs::read(&record)?;
     let candidate = home.join("candidate");
-    executable(&candidate, "#!/bin/sh\nprintf 'Viloka 2.0.0\\n'\n")?;
+    executable(&candidate, "#!/bin/sh\nprintf 'Viloka 1.0.0\\n'\n")?;
     let other = home.join("other");
     executable(&other, "#!/bin/sh\nprintf 'other command\\n'\n")?;
     executable(

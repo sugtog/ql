@@ -440,7 +440,7 @@ mod tests {
         let viloka = home.join(".local/bin/vl");
         fs::write(
             &viloka,
-            "#!/bin/sh\ncase \"$1\" in --version) echo 'Viloka 2.0.0';; __info) echo selected;; esac\n",
+            "#!/bin/sh\ncase \"$1\" in --version) echo 'Viloka 1.0.0';; __info) echo selected;; esac\n",
         )?;
         fs::set_permissions(&viloka, fs::Permissions::from_mode(0o700))?;
         let run = || {
@@ -479,7 +479,7 @@ mod tests {
         assert!(!home.join("foreign").exists());
         fs::write(
             &foreign,
-            "#!/bin/sh\ncase \"$1\" in --version) echo 'Viloka 2.0.0';; __info) echo manual;; esac\n",
+            "#!/bin/sh\ncase \"$1\" in --version) echo 'Viloka 1.0.0';; __info) echo manual;; esac\n",
         )?;
         let output = run()?;
         assert!(output.status.success());
