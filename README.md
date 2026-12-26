@@ -34,7 +34,7 @@ ql bridges the gap between a file viewer and a general-purpose analysis system. 
 Run this line in a terminal on macOS or Linux. **For SSH, install ql on your laptop and on each data server.**
 
 ```sh
-curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
+curl -fsSL https://github.com/sugtog/viloka/releases/download/v0.2.2/get.sh | sh
 ```
 
 The installer selects the build for your machine, installs `~/.local/bin/ql` and adds the directory to your shell's search path. No administrator privileges are needed. **Open a new terminal or reconnect over SSH** to use `ql`.
@@ -224,7 +224,7 @@ Use these keys when the command line is empty.
 
 Run `ql update` on your laptop and on each server. Use `ql update --dry-run` to preview the update.
 
-To uninstall, first remove each automatic display entry with `ql setup lab --remove` on the laptop. Extract a [release archive](https://github.com/sugtog/ql/releases/latest) and run `./install.sh --uninstall` in the extracted directory.
+To uninstall, first remove each automatic display entry with `ql setup lab --remove` on the laptop. Extract a [release archive](https://github.com/sugtog/viloka/releases/tag/v0.2.2) and run `./install.sh --uninstall` in the extracted directory.
 
 [Data and asset credits](NOTICE.md)
 
@@ -264,7 +264,7 @@ ql は、データビューアと汎用解析ツールの中間に位置しま�
 macOS または Linux の端末で次の 1 行を実行します。**SSH で使う場合は、手元の PC とデータのある各サーバーにそれぞれインストールしてください。**
 
 ```sh
-curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
+curl -fsSL https://github.com/sugtog/viloka/releases/download/v0.2.2/get.sh | sh
 ```
 
 インストーラーが環境に合う実行ファイルを選び、`~/.local/bin/ql` にインストールして、シェルの検索パスにそのディレクトリを追加します。管理者権限は不要です。**新しい端末を開くか、SSH でログインし直すと**、`ql` を実行できます。
@@ -454,6 +454,6 @@ save hov.png
 
 手元の PC と各サーバーで、それぞれ `ql update` を実行します。更新内容だけを確認するには `ql update --dry-run` を使います。
 
-アンインストールするには、まず手元の PC で接続先ごとに `ql setup lab --remove` を実行し、自動表示の設定を解除します。[リリースページ](https://github.com/sugtog/ql/releases/latest)からアーカイブをダウンロードして展開し、展開先のディレクトリで `./install.sh --uninstall` を実行します。
+アンインストールするには、まず手元の PC で接続先ごとに `ql setup lab --remove` を実行し、自動表示の設定を解除します。[リリースページ](https://github.com/sugtog/viloka/releases/tag/v0.2.2)からアーカイブをダウンロードして展開し、展開先のディレクトリで `./install.sh --uninstall` を実行します。
 
 [データと素材の出典](NOTICE.md)
