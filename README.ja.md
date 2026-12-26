@@ -13,7 +13,7 @@
 端末で次の 1 行を実行します。**SSH で使う場合は、手元の PC とデータのある各サーバーで、それぞれ一度ずつ実行してください。**
 
 ```sh
-curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
+curl -fsSL https://github.com/sugtog/viloka/releases/download/v0.2.1/get.sh | sh
 ```
 
 インストーラーは OS と CPU の種類を自動判別し、Linux では glibc のバージョンが動作要件を満たすかどうかを調べます。ql を `~/.local/bin/ql` にインストールし、ログインシェルの起動ファイルに検索パスの設定を追加します。管理者権限は不要です。
@@ -23,11 +23,11 @@ curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
 <details>
 <summary>対応環境、必要なライブラリ、手動インストール</summary>
 
-バイナリ配布版は Apple Silicon 搭載 Mac と x86-64 Linux に対応しています。Linux 版のアーカイブは、対応するすべてのディストリビューションで共通です。動作に必要な glibc の最低バージョンは[リリースページ](https://github.com/sugtog/ql/releases/latest)に記載しています。インストーラーは `curl` と `tar` を使います。
+バイナリ配布版は Apple Silicon 搭載 Mac と x86-64 Linux に対応しています。Linux 版のアーカイブは、対応するすべてのディストリビューションで共通です。動作に必要な glibc の最低バージョンは[リリースページ](https://github.com/sugtog/viloka/releases/tag/v0.2.1)に記載しています。インストーラーは `curl` と `tar` を使います。
 
 Cairo と FreeType は手元の PC とサーバーの両方に必要です。データを読み込む側には、netCDF 用に netCDF-C、GRIB 用に ecCodes を用意します。動画を保存する側には FFmpeg が必要です。Homebrew を利用している Mac では `brew install cairo freetype netcdf eccodes ffmpeg` でまとめてインストールできます。
 
-オフラインでインストールする場合は、[リリースページ](https://github.com/sugtog/ql/releases/latest)から環境に合うアーカイブをダウンロードし、インストール先のマシンに転送して展開します。展開したディレクトリで `./install.sh` を実行し、続けて `./install.sh --path` でシェルを設定します。
+オフラインでインストールする場合は、[リリースページ](https://github.com/sugtog/viloka/releases/tag/v0.2.1)から環境に合うアーカイブをダウンロードし、インストール先のマシンに転送して展開します。展開したディレクトリで `./install.sh` を実行し、続けて `./install.sh --path` でシェルを設定します。
 
 ソースからビルドする場合も同じインストーラーを使います。あらかじめ Rust、Cargo、C コンパイラ、pkg-config と、Cairo、FreeType の開発用ファイルを用意してください。
 
@@ -155,6 +155,6 @@ save section.pdf
 
 手元の PC と各サーバーで、それぞれ `ql update` を実行します。その環境に合う最新の安定版をダウンロードし、現在のインストール先で実行ファイルを置き換えます。シェルや ql の設定は変わりません。
 
-自動表示を設定している場合は、アンインストールの前に手元の PC でその設定を解除してください。[リリースページ](https://github.com/sugtog/ql/releases/latest)からアーカイブをダウンロードして展開し、展開先のディレクトリで `./install.sh --uninstall` を実行します。
+自動表示を設定している場合は、アンインストールの前に手元の PC でその設定を解除してください。[リリースページ](https://github.com/sugtog/viloka/releases/tag/v0.2.1)からアーカイブをダウンロードして展開し、展開先のディレクトリで `./install.sh --uninstall` を実行します。
 
 [データと素材の出典](NOTICE.md)
