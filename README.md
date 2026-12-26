@@ -8,7 +8,7 @@ English · [日本語](README.ja.md)
 
 ## Install
 
-Download the archive for your system and its matching `.sha256` file from [Releases](https://github.com/sugtog/ql/releases/latest). Choose the Apple Silicon build for macOS. On x86-64 Linux, run `getconf GNU_LIBC_VERSION` and select the build listed for your glibc on the release page.
+Download the archive for your system and its matching `.sha256` file from [Releases](https://github.com/sugtog/viloka/releases/tag/v0.1.0). Choose the Apple Silicon build for macOS. On x86-64 Linux, run `getconf GNU_LIBC_VERSION` and select the build listed for your glibc on the release page.
 
 ql requires Cairo and FreeType. Use netCDF-C for netCDF files, ecCodes for GRIB, and FFmpeg for animations. On macOS, run `brew install cairo freetype netcdf eccodes ffmpeg`.
 

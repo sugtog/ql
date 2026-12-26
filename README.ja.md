@@ -8,7 +8,7 @@
 
 ## インストール
 
-[リリースページ](https://github.com/sugtog/ql/releases/latest)から、お使いの環境に合うアーカイブと、対応する `.sha256` ファイルをダウンロードします。macOS では Apple Silicon 版を選びます。x86-64 Linux では `getconf GNU_LIBC_VERSION` の出力をリリースページの対応表と照らし合わせてください。
+[リリースページ](https://github.com/sugtog/viloka/releases/tag/v0.1.0)から、お使いの環境に合うアーカイブと、対応する `.sha256` ファイルをダウンロードします。macOS では Apple Silicon 版を選びます。x86-64 Linux では `getconf GNU_LIBC_VERSION` の出力をリリースページの対応表と照らし合わせてください。
 
 ql の実行には Cairo と FreeType が必要です。netCDF の読み込みには netCDF-C、GRIB の読み込みには ecCodes、動画の保存には FFmpeg も用意します。macOS では `brew install cairo freetype netcdf eccodes ffmpeg` でまとめてインストールできます。
 
