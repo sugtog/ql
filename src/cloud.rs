@@ -122,7 +122,7 @@ pub fn source() -> &'static str {
 }
 
 fn endpoint() -> String {
-    std::env::var("QL_ERA5_BASE")
+    std::env::var("VILOKA_ERA5_BASE")
         .ok()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| source().to_owned())
@@ -220,7 +220,7 @@ pub(crate) fn open_with(
 fn parse_request(args: &[String]) -> Result<Request> {
     ensure!(
         requested(args) && args.get(1).is_some_and(|s| s == "era5"),
-        "ql -g era5 [VAR,...] [all|final|TIME|START..END]"
+        "vl -g era5 [VAR,...] [all|final|TIME|START..END]"
     );
     let mut fields = Vec::new();
     let mut times = Vec::new();
@@ -302,7 +302,7 @@ fn add_fields(text: &str, fields: &mut Vec<FieldName>) -> Result<()> {
     for name in value.split(',') {
         let name = name.trim();
         let field = FieldName::parse(name).with_context(|| {
-            format!("ERA5 の変数を確認してください。{name}（ql -g era5 で一覧を表示）")
+            format!("ERA5 の変数を確認してください。{name}（vl -g era5 で一覧を表示）")
         })?;
         if !fields.contains(&field) {
             fields.push(field)

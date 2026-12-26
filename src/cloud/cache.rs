@@ -27,7 +27,7 @@ fn positive_mib(value: Option<&OsStr>) -> Option<u64> {
 }
 
 pub(crate) fn effective_mib(configured_mib: u64) -> u64 {
-    if std::env::var_os("QL_ERA5_CACHE").as_deref() == Some(OsStr::new("off")) {
+    if std::env::var_os("VILOKA_ERA5_CACHE").as_deref() == Some(OsStr::new("off")) {
         return 0;
     }
     let configured = if configured_mib == 0 && super::http::offline() {
@@ -35,7 +35,7 @@ pub(crate) fn effective_mib(configured_mib: u64) -> u64 {
     } else {
         configured_mib
     };
-    positive_mib(std::env::var_os("QL_ERA5_CACHE_MIB").as_deref()).unwrap_or(configured)
+    positive_mib(std::env::var_os("VILOKA_ERA5_CACHE_MIB").as_deref()).unwrap_or(configured)
 }
 
 /// 初回登録では一覧を走査しない。無効化でも保存済みのデータは残す。
@@ -156,10 +156,10 @@ impl Entry {
         let name = path.replace('/', "_");
         let (key, range_len) = match range {
             Some((a, b)) => (
-                format!("arco-{name}-{a}-{b}.qlc"),
+                format!("arco-{name}-{a}-{b}.vlc"),
                 Some(b.checked_sub(a)?.checked_add(1)?),
             ),
-            None => (format!("arco-{name}.qlc"), None),
+            None => (format!("arco-{name}.vlc"), None),
         };
         Some(Self {
             path: dir.join(key),
@@ -173,9 +173,9 @@ impl Entry {
     pub(super) fn epoch(mut self, epoch: Option<u64>) -> Self {
         if let Some(epoch) = epoch
             && let Some(name) = self.path.file_name().and_then(|name| name.to_str())
-            && let Some(stem) = name.strip_suffix(".qlc")
+            && let Some(stem) = name.strip_suffix(".vlc")
         {
-            self.path.set_file_name(format!("{stem}-e{epoch}.qlc"));
+            self.path.set_file_name(format!("{stem}-e{epoch}.vlc"));
         }
         self
     }
@@ -223,7 +223,7 @@ impl Entry {
             return Some(data);
         }
         // relatime・noatime でも実際に使った時刻が残るよう、CRC 確認後に明示する。
-        // 開いたファイルにだけ適用し、別の ql が新しく取得した同名のファイルには触らない。
+        // 開いたファイルにだけ適用し、別の Viloka が新しく取得した同名のファイルには触らない。
         let used = SystemTime::now();
         let _ = file.set_times(fs::FileTimes::new().set_accessed(used));
         if let Ok(mut state) = self.cache.state.try_lock() {
@@ -406,7 +406,7 @@ impl CacheState {
 
 fn file_info(path: &Path) -> Option<FileInfo> {
     let name = path.file_name()?.to_str()?;
-    if !name.starts_with("arco-") || !name.ends_with(".qlc") {
+    if !name.starts_with("arco-") || !name.ends_with(".vlc") {
         return None;
     }
     let metadata = fs::symlink_metadata(path).ok()?;

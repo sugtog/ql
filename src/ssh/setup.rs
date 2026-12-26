@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 use std::os::unix::fs::PermissionsExt;
 use std::process::Output;
 
-const HELP: &str = "ql setup HOST [--remove] [--dry-run]\nSSH の転送設定を登録・更新します。--remove で登録を解除します。\n--dry-run で変更内容の確認だけを行います。";
-const MANAGED: &str = "managed by ql setup";
+const HELP: &str = "vl setup HOST [--remove] [--dry-run]\nSSH の転送設定を登録・更新します。--remove で登録を解除します。\n--dry-run で変更内容の確認だけを行います。";
+const MANAGED: &str = "managed by vl setup";
 
 #[derive(Debug, Deserialize, Serialize)]
 struct HostInfo {
@@ -131,33 +131,35 @@ fn block(host: &str, client: &str, info: &HostInfo, display: &Path) -> Result<St
     let dest = info.dir.join(format!("in-{client}"));
     let dest = path_text(&dest)?;
     let display = path_text(display)?;
-    // ql が削除された場合でもシェルへのログインを妨げない。
+    // RemoteCommand の % は OpenSSH が展開する。
+    let resolve = REMOTE_VL.replace('%', "%%");
+    // vl が削除された場合でもシェルへのログインを妨げない。
     Ok(format!(
         r#"
-# >>> ql ssh {host} {client}
+# >>> vl ssh {host} {client}
 Match originalhost {host} user {user} sessiontype shell
     RequestTTY yes
     RemoteForward "{dest}" "{display}"
-    RemoteCommand exec /bin/sh -c 'export QL_SSH_HOST={host}; QL_SSH_ROUTE=$(if command -v ql >/dev/null 2>&1; then ql __route {client}; elif [ -x "$HOME/.local/bin/ql" ]; then "$HOME/.local/bin/ql" __route {client}; fi); export QL_SSH_ROUTE; exec "$SHELL" -l'
-# <<< ql ssh {host}
+    RemoteCommand exec /bin/sh -c '{resolve}export VILOKA_SSH_HOST={host}; VILOKA_SSH_ROUTE=$(vl=$(vl_path) && "$vl" __route {client}); export VILOKA_SSH_ROUTE; exec "$SHELL" -l'
+# <<< vl ssh {host}
 "#,
         user = info.user
     ))
 }
 
 fn registered<'a>(config: &'a str, host: &str) -> Result<Option<(&'a str, &'a str)>> {
-    let begin = format!("\n# >>> ql ssh {host} ");
-    let end = format!("# <<< ql ssh {host}\n");
+    let begin = format!("\n# >>> vl ssh {host} ");
+    let end = format!("# <<< vl ssh {host}\n");
     let Some(start) = config.find(&begin) else {
         return Ok(None);
     };
     let suffix = &config[start + begin.len()..];
     let (id, _) = suffix
         .split_once('\n')
-        .context("ql の SSH 設定が途中で切れています")?;
+        .context("vl の SSH 設定が途中で切れています")?;
     let stop = suffix
         .find(&end)
-        .context("ql の SSH 設定の終端が見つかりません")?;
+        .context("vl の SSH 設定の終端が見つかりません")?;
     let body = &suffix[..stop];
     let mut lines = body.lines();
     ensure!(
@@ -175,7 +177,7 @@ fn registered<'a>(config: &'a str, host: &str) -> Result<Option<(&'a str, &'a st
                 .is_some_and(|l| l.starts_with("    RemoteCommand ") && l.contains("__route "))
             && lines.next().is_none()
             && !suffix.contains(&begin),
-        "ql の SSH 設定が編集されています。手元で対象範囲を確認してください"
+        "vl の SSH 設定が編集されています。手元で対象範囲を確認してください"
     );
     Ok(Some((
         &config[start..start + begin.len() + stop + end.len()],
@@ -225,6 +227,54 @@ fn checked(output: Output, action: &str) -> Result<Vec<u8>> {
     Ok(output.stdout)
 }
 
+fn check_source(source: &Path, path: &Path) -> Result<()> {
+    let same = fs::canonicalize(source)
+        .ok()
+        .zip(fs::canonicalize(path).ok())
+        .is_some_and(|(source, path)| source == path);
+    ensure!(
+        same,
+        "同名の別サービスが登録されています。{}",
+        source.display()
+    );
+    Ok(())
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn launchd_source(text: &str) -> Result<&Path> {
+    let body = text
+        .split_once('\n')
+        .filter(|(header, _)| header.trim_end().ends_with("= {"))
+        .map(|(_, body)| body)
+        .context("サービスの登録元を確認できません")?;
+    let first = body
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .context("サービスの登録元を確認できません")?;
+    let indent = &first[..first.len() - first.trim_start().len()];
+    ensure!(!indent.is_empty(), "サービスの登録元を確認できません");
+    body.lines()
+        .find_map(|line| line.strip_prefix(indent)?.strip_prefix("path = "))
+        .filter(|path| !path.is_empty())
+        .map(Path::new)
+        .context("サービスの登録元を確認できません")
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn systemd_source(text: &str) -> Result<Option<&Path>> {
+    let state = text
+        .lines()
+        .find_map(|line| line.strip_prefix("LoadState="));
+    let path = text
+        .lines()
+        .find_map(|line| line.strip_prefix("FragmentPath="));
+    match (state, path) {
+        (Some("not-found"), None | Some("")) => Ok(None),
+        (Some("loaded"), Some(path)) if !path.is_empty() => Ok(Some(Path::new(path))),
+        _ => bail!("サービスの登録元を確認できません"),
+    }
+}
+
 fn validate(config: &str, host: &str, route: &str) -> Result<()> {
     let mut file = tempfile::NamedTempFile::new()?;
     file.write_all(config.as_bytes())?;
@@ -258,7 +308,7 @@ fn validate(config: &str, host: &str, route: &str) -> Result<()> {
 fn inspect(host: &str, apply: bool) -> Result<HostInfo> {
     let cmd = if apply { "__prepare" } else { "__info" };
     let out = ssh(host)?.arg(remote(cmd)).output()?;
-    let text = checked(out, "接続先の ql の確認")?;
+    let text = checked(out, "接続先の vl の確認")?;
     serde_json::from_slice(&text)
         .context("SSH 先の出力を解釈できません。非対話シェルの標準出力を確認してください")
 }
@@ -285,14 +335,14 @@ fn probe(host: &str, info: &HostInfo, display: &Path) -> Result<()> {
         .output()?;
     checked(
         output,
-        "SSH の Unix ソケット転送（AllowStreamLocalForwarding と手元の ql を確認してください）",
+        "SSH の Unix ソケット転送（AllowStreamLocalForwarding と手元の vl を確認してください）",
     )?;
     Ok(())
 }
 
 #[cfg(target_os = "macos")]
 fn service(home: &Path, exe: &str) -> (PathBuf, String) {
-    let path = home.join("Library/LaunchAgents/org.ql.display.plist");
+    let path = home.join("Library/LaunchAgents/org.viloka.display.plist");
     let escaped = exe
         .replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -301,7 +351,7 @@ fn service(home: &Path, exe: &str) -> (PathBuf, String) {
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!-- {MANAGED} -->
 <plist version="1.0"><dict>
-<key>Label</key><string>org.ql.display</string>
+<key>Label</key><string>org.viloka.display</string>
 <key>ProgramArguments</key><array><string>{escaped}</string><string>__listen</string></array>
 <key>LimitLoadToSessionType</key><string>Aqua</string>
 <key>KeepAlive</key><true/>
@@ -312,16 +362,31 @@ fn service(home: &Path, exe: &str) -> (PathBuf, String) {
 }
 
 #[cfg(target_os = "macos")]
+fn service_check(path: &Path) -> Result<bool> {
+    let domain = format!("gui/{}", unsafe { libc::geteuid() });
+    let target = format!("{domain}/org.viloka.display");
+    let output = Command::new("launchctl")
+        .args(["print", &target])
+        .output()?;
+    // launchctl は登録されていないサービスに 113 を返す。
+    if output.status.code() == Some(113) {
+        return Ok(false);
+    }
+    let source = checked(output, "vl の待受の確認")?;
+    check_source(launchd_source(&String::from_utf8_lossy(&source))?, path)?;
+    Ok(true)
+}
+
+#[cfg(target_os = "macos")]
 fn service_action(path: &Path, enable: bool) -> Result<()> {
     let domain = format!("gui/{}", unsafe { libc::geteuid() });
-    let target = format!("{domain}/org.ql.display");
-    let mut cmd = Command::new("launchctl");
-    if cmd.args(["print", &target]).output()?.status.success() {
+    if service_check(path)? {
         checked(
             Command::new("launchctl")
-                .args(["bootout", &target])
+                .args(["bootout", &domain])
+                .arg(path)
                 .output()?,
-            "ql の待受の解除",
+            "vl の待受の解除",
         )?;
     }
     if enable {
@@ -330,7 +395,7 @@ fn service_action(path: &Path, enable: bool) -> Result<()> {
                 .args(["bootstrap", &domain])
                 .arg(path)
                 .output()?,
-            "ql の待受の登録",
+            "vl の待受の登録",
         )?;
     }
     Ok(())
@@ -338,26 +403,64 @@ fn service_action(path: &Path, enable: bool) -> Result<()> {
 
 #[cfg(target_os = "linux")]
 fn service(home: &Path, exe: &str) -> (PathBuf, String) {
-    let path = home.join(".config/systemd/user/ql-display.service");
+    let path = home.join(".config/systemd/user/viloka-display.service");
     let exe = exe
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
         .replace('%', "%%")
         .replace('$', "$$");
     let unit = format!(
-        "# {MANAGED}\n[Unit]\nDescription=ql local display\n[Service]\nExecStart=\"{exe}\" __listen\nRestart=on-failure\n[Install]\nWantedBy=default.target\n"
+        "# {MANAGED}\n[Unit]\nDescription=vl local display\n[Service]\nExecStart=\"{exe}\" __listen\nRestart=on-failure\n[Install]\nWantedBy=default.target\n"
     );
     (path, unit)
 }
 
 #[cfg(target_os = "linux")]
-fn service_action(_path: &Path, enable: bool) -> Result<()> {
+fn service_check(path: &Path) -> Result<bool> {
+    systemd_check(path, Path::new("systemctl"))
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn systemd_check(path: &Path, systemctl: &Path) -> Result<bool> {
+    let output = Command::new(systemctl)
+        .args([
+            "--user",
+            "show",
+            "--all",
+            "--property=LoadState,FragmentPath",
+            "viloka-display.service",
+        ])
+        .output()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    // systemctl の版によっては未登録時の終了コードが異なる。
+    if systemd_source(&text).is_ok_and(|source| source.is_none()) {
+        return Ok(false);
+    }
+    let source = checked(output, "vl のユーザーサービスの確認")?;
+    let source = String::from_utf8_lossy(&source);
+    let source = systemd_source(&source)?.context("サービスの登録元を確認できません")?;
+    check_source(source, path)?;
+    Ok(true)
+}
+
+#[cfg(target_os = "linux")]
+fn service_action(path: &Path, enable: bool) -> Result<()> {
+    systemd_action(path, enable, Path::new("systemctl"))
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn systemd_action(path: &Path, enable: bool, systemctl: &Path) -> Result<()> {
+    systemd_check(path, systemctl)?;
     checked(
-        Command::new("systemctl")
+        Command::new(systemctl)
             .args(["--user", "daemon-reload"])
             .output()?,
-        "ql のユーザーサービスの更新",
+        "vl のユーザーサービスの更新",
     )?;
+    ensure!(
+        systemd_check(path, systemctl)?,
+        "サービスの登録元を確認できません"
+    );
     // enable --now では、起動中のサービスが古い実行先のまま残ってしまう。
     let actions: &[&[&str]] = if enable {
         &[&["enable"], &["restart"]]
@@ -366,12 +469,12 @@ fn service_action(_path: &Path, enable: bool) -> Result<()> {
     };
     for action in actions {
         checked(
-            Command::new("systemctl")
+            Command::new(systemctl)
                 .arg("--user")
                 .args(*action)
-                .arg("ql-display.service")
+                .arg("viloka-display.service")
                 .output()?,
-            "ql のユーザーサービスの設定",
+            "vl のユーザーサービスの設定",
         )?;
     }
     Ok(())
@@ -388,6 +491,7 @@ fn activate(
     if before == contents && request(display, PING).is_ok() {
         return finish();
     }
+    service_check(path)?;
     if before != contents {
         replace(path, before, contents)?;
     }
@@ -406,7 +510,7 @@ fn activate(
             let rollback = if before.is_empty() {
                 let stop = service_action(path, false);
                 fs::remove_file(path)?;
-                stop
+                stop.and_then(|_| remove_stale(display))
             } else {
                 replace(path, contents, before)?;
                 service_action(path, true)
@@ -442,7 +546,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     let current_exe = env::current_exe()?;
     let exe = current_exe
         .to_str()
-        .context("ql の実行パスが UTF-8 ではありません")?;
+        .context("vl の実行パスが UTF-8 ではありません")?;
     ensure!(
         !exe.chars().any(char::is_control),
         "実行パスが正しくありません"
@@ -451,11 +555,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     let service_before = previous(&service_path)?;
     ensure!(
         !service_path.exists() || service_before.contains(MANAGED),
-        "{} は ql の管理外です",
+        "{} は vl の管理外です",
         service_path.display()
     );
     let (new, info) = if remove {
-        let (old, _) = reg.context("この接続先には ql の設定がありません")?;
+        let (old, _) = reg.context("この接続先には vl の設定がありません")?;
         println!(
             "{}{old}",
             localized(&format!("{} から次の設定を外します。", path.display()))
@@ -477,11 +581,11 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         validate(&new, host, &id)?;
         println!(
             "{}{stanza}",
-            localized(&format!("{} で ql 用の設定を登録します。", path.display()))
+            localized(&format!("{} で vl 用の設定を登録します。", path.display()))
         );
         (new, Some(info))
     };
-    let uninstall = remove && !new.contains("\n# >>> ql ssh ");
+    let uninstall = remove && !new.contains("\n# >>> vl ssh ");
     if !remove || uninstall {
         let action = format!(
             "{} を{}します。",
@@ -492,7 +596,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
     }
     if dry_run {
         let hint = format!(
-            "設定は変更していません。反映するには ql setup {host}{} を実行してください。",
+            "設定は変更していません。反映するには vl setup {host}{} を実行してください。",
             if remove { " --remove" } else { "" }
         );
         println!("{}", localized(&hint));
@@ -516,7 +620,7 @@ pub(super) fn run(args: &[String]) -> Result<()> {
         println!(
             "{}",
             localized(&format!(
-                "設定を確認しました。新たに ssh {host} でログインして ql を使えます。"
+                "設定を確認しました。新たに ssh {host} でログインして vl を使えます。"
             ))
         );
     } else {
@@ -541,10 +645,15 @@ mod tests {
 
     fn stanza(host: &str) -> Result<String> {
         let remote = HostInfo {
-            dir: "/remote/.cache/ql/ssh".into(),
+            dir: "/remote/.cache/viloka/ssh".into(),
             user: "tester".into(),
         };
-        block(host, ID, &remote, Path::new("/local/.cache/ql/ssh/display"))
+        block(
+            host,
+            ID,
+            &remote,
+            Path::new("/local/.cache/viloka/ssh/display"),
+        )
     }
 
     #[test]
@@ -566,9 +675,91 @@ mod tests {
             )
             .is_err()
         );
-        assert!(registered(&first.replace("# <<< ql ssh sky", ""), "sky").is_err());
+        assert!(registered(&first.replace("# <<< vl ssh sky", ""), "sky").is_err());
         assert!(stanza("bad\nHost *").is_err());
         assert!(path_text(Path::new("/remote/dir\nHost bad")).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn generated_ssh_block_is_accepted_by_openssh() -> Result<()> {
+        let config = format!("Host sky\n    User tester\n{}", stanza("sky")?);
+        validate(&config, "sky", ID)
+    }
+
+    #[test]
+    fn service_sources_must_match_the_managed_file() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let managed = dir.path().join("viloka-display.service");
+        let foreign = dir.path().join("other.service");
+        fs::write(&managed, "managed")?;
+        fs::write(&foreign, "foreign")?;
+        let launchd = format!("service = {{\n    path = {}\n}}\n", managed.display());
+        assert!(check_source(launchd_source(&launchd)?, &managed).is_ok());
+        assert!(check_source(&foreign, &managed).is_err());
+        assert!(launchd_source("service = {\n    state = running\n}").is_err());
+        assert!(
+            launchd_source(
+                "service = {\n    state = running\n    env = {\n        path = /other\n    }\n}"
+            )
+            .is_err()
+        );
+        let systemd = format!("LoadState=loaded\nFragmentPath={}\n", managed.display());
+        assert!(check_source(systemd_source(&systemd)?.unwrap(), &managed).is_ok());
+        assert!(systemd_source("LoadState=not-found\nFragmentPath=\n")?.is_none());
+        assert!(systemd_source("LoadState=masked\nFragmentPath=/dev/null\n").is_err());
+        assert!(systemd_source("LoadState=loaded\nFragmentPath=\n").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn systemd_never_restarts_another_unit() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let managed = dir.path().join("managed");
+        let foreign = dir.path().join("foreign");
+        let switch = dir.path().join("switch");
+        let log = dir.path().join("log");
+        let systemctl = dir.path().join("systemctl");
+        fs::write(&managed, "managed")?;
+        fs::write(
+            &systemctl,
+            r#"#!/bin/sh
+dir=${0%/*}
+echo "$2" >> "$dir/log"
+case "$2" in
+  show)
+    if [ -f "$dir/foreign" ]; then source="$dir/foreign"; else source="$dir/managed"; fi
+    printf 'LoadState=loaded\nFragmentPath=%s\n' "$source" ;;
+  daemon-reload) if [ -f "$dir/switch" ]; then : > "$dir/foreign"; fi ;;
+esac
+"#,
+        )?;
+        fs::set_permissions(&systemctl, fs::Permissions::from_mode(0o700))?;
+
+        fs::write(&foreign, "foreign")?;
+        assert!(systemd_action(&managed, true, &systemctl).is_err());
+        assert_eq!(fs::read_to_string(&log)?, "show\n");
+
+        fs::remove_file(&foreign)?;
+        fs::write(&switch, "switch")?;
+        fs::write(&log, "")?;
+        assert!(systemd_action(&managed, true, &systemctl).is_err());
+        assert_eq!(fs::read_to_string(&log)?, "show\ndaemon-reload\nshow\n");
+
+        fs::remove_file(&foreign)?;
+        fs::remove_file(&switch)?;
+        fs::write(&log, "")?;
+        systemd_action(&managed, true, &systemctl)?;
+        assert_eq!(
+            fs::read_to_string(&log)?,
+            "show\ndaemon-reload\nshow\nenable\nrestart\n"
+        );
+        fs::write(&log, "")?;
+        systemd_action(&managed, false, &systemctl)?;
+        assert_eq!(
+            fs::read_to_string(&log)?,
+            "show\ndaemon-reload\nshow\ndisable\n"
+        );
         Ok(())
     }
 

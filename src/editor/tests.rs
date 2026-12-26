@@ -407,7 +407,7 @@ fn base_change_applies_to_choices_drafts_and_history() {
 fn preserve_history_on_reopen_and_parallel_sessions() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("ql/history.json");
+    let path = dir.path().join("viloka/history.json");
     let mut a = History::load(&path).unwrap();
     let mut b = History::load(&path).unwrap();
     a.push("time #5", 1).unwrap();

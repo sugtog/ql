@@ -89,7 +89,7 @@ impl CachePolicy {
 #[test]
 fn only_menu_limits_can_change_the_data_hosts_settings() -> Result<()> {
     let temp = tempfile::tempdir()?;
-    let file = temp.path().join("ql/cache.toml");
+    let file = temp.path().join("viloka/cache.toml");
     assert_eq!(CachePolicy::read(&file)?, 2048);
     assert!(!file.exists());
     for mib in CachePolicy::LIMITS {

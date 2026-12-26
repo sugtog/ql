@@ -127,7 +127,7 @@ impl Terminal {
         let display = screen.clone();
         let stopped = stop.clone();
         let reader = thread::Builder::new()
-            .name("ql-tty".into())
+            .name("viloka-tty".into())
             .spawn(move || {
                 // 初期化失敗時、読取エラー時、panic 時にも同じ手順で端末を戻す。
                 let _guard = raw;

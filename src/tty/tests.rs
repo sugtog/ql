@@ -64,7 +64,7 @@ fn only_the_controller_provides_shortcut_hints() {
     let mut buf = Vec::new();
     screen.draw(&mut buf, &Prompt::default(), (80, 24)).unwrap();
     let blank = String::from_utf8(buf).unwrap();
-    assert!(blank.contains("ql> "));
+    assert!(blank.contains("vl> "));
     assert!(!blank.contains("Tab") && !blank.contains("\r\n"));
     let mut buf = Vec::new();
     let prompt = Prompt {
@@ -139,7 +139,7 @@ fn interrupted_arrow_does_not_prevent_terminal_restore() -> Result<()> {
         time::Instant,
     };
     // 子プロセスだけを擬似端末につなぎ、cargo test 自身の標準入出力は変更しない。
-    const CHILD: &str = "QL_TEST_PARTIAL_KEY";
+    const CHILD: &str = "VILOKA_TEST_PARTIAL_KEY";
     if std::env::var_os(CHILD).is_some() {
         // stdout は端末ではない。状態行は stderr の桁数に合わせる。
         assert_eq!(output_size(), (123, 37));

@@ -580,7 +580,7 @@ pub fn serve(server: Server, args: Option<Vec<String>>, remote: bool, login: boo
                 Request::Recall(depth, base) if login => {
                     tx.send(Reply::History(history.get(depth, base)))?
                 }
-                // SSH はログイン後の起動でも ql HOST:path でも、接続先で実行する。
+                // SSH はログイン後の起動でも vl HOST:path でも、接続先で実行する。
                 Request::Shell(id, command, window) => {
                     if shell.is_some() {
                         let msg = if english {

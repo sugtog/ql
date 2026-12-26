@@ -1092,7 +1092,7 @@ fn setting_value(value: Option<&str>) -> Setting {
 }
 
 fn setting() -> Setting {
-    let value = std::env::var("QL_GPU").ok();
+    let value = std::env::var("VILOKA_GPU").ok();
     let parsed = setting_value(value.as_deref());
     if value.is_some_and(|v| {
         !matches!(
@@ -1100,20 +1100,22 @@ fn setting() -> Setting {
             "" | "off" | "0" | "false" | "on" | "1" | "true" | "auto"
         )
     }) {
-        diagnostic("QL_GPU must be off, auto, or on; using auto");
+        diagnostic("VILOKA_GPU must be off, auto, or on; using auto");
     }
     parsed
 }
 
 fn diagnostic(message: &str) {
-    let enabled = std::env::var("QL_GPU_DIAGNOSTICS").ok().is_some_and(|v| {
-        matches!(
-            v.trim().to_ascii_lowercase().as_str(),
-            "1" | "true" | "yes" | "on"
-        )
-    });
+    let enabled = std::env::var("VILOKA_GPU_DIAGNOSTICS")
+        .ok()
+        .is_some_and(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            )
+        });
     if enabled {
-        eprintln!("ql: gpu: {message}");
+        eprintln!("vl: gpu: {message}");
     }
 }
 
@@ -1349,7 +1351,7 @@ mod tests {
     /// skipped in ordinary offline CI where no GPU is expected.
     #[test]
     fn gpu_matches_cpu_for_missing_and_scale_boundaries() -> Result<()> {
-        if std::env::var_os("QL_GPU_SELFTEST").is_none_or(|value| value.is_empty()) {
+        if std::env::var_os("VILOKA_GPU_SELFTEST").is_none_or(|value| value.is_empty()) {
             return Ok(());
         }
         let Ok(mut gpu) = Backend::new() else {
@@ -1520,7 +1522,7 @@ mod tests {
     /// surface.
     #[test]
     fn gpu_large_plate_carree_matches_cpu() -> Result<()> {
-        if std::env::var_os("QL_GPU_SELFTEST_LARGE").is_none_or(|value| value.is_empty()) {
+        if std::env::var_os("VILOKA_GPU_SELFTEST_LARGE").is_none_or(|value| value.is_empty()) {
             return Ok(());
         }
         let Ok(mut gpu) = Backend::new() else {
@@ -1601,7 +1603,7 @@ mod tests {
             "GPU/CPU mismatch in large plate-carrée raster"
         );
         eprintln!(
-            "ql: gpu large self-test {width}x{height}: CPU {:.1} ms, {} {:.1} ms, speedup {:.2}x",
+            "vl: gpu large self-test {width}x{height}: CPU {:.1} ms, {} {:.1} ms, speedup {:.2}x",
             cpu_elapsed.as_secs_f64() * 1e3,
             gpu.name(),
             gpu_elapsed.as_secs_f64() * 1e3,
@@ -1615,7 +1617,7 @@ mod tests {
     /// timed against the same regular/curved CPU painter.
     #[test]
     fn gpu_auto_benchmark_warm_matches_cpu() -> Result<()> {
-        if std::env::var_os("QL_GPU_AUTO_BENCHMARK").is_none_or(|value| value.is_empty()) {
+        if std::env::var_os("VILOKA_GPU_AUTO_BENCHMARK").is_none_or(|value| value.is_empty()) {
             return Ok(());
         }
         let Ok(mut gpu) = Backend::new() else {

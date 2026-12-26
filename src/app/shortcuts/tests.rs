@@ -42,6 +42,16 @@ fn control() -> Control {
 }
 
 #[test]
+fn icon_setting_is_not_listed_and_rejects_unknown_values() {
+    let mut c = control();
+    assert!(!c.config.alt_icon);
+    assert!(!menu_commands().iter().any(|name| name == "icon"));
+    assert!(c.menu_command("icon alt").is_none());
+    assert!(c.submit_line("icon unknown").is_err());
+    assert!(!c.config.alt_icon);
+}
+
+#[test]
 fn unit_hints_and_ascii_commands_keep_the_same_preset_keys() -> anyhow::Result<()> {
     let mut c = control();
     c.key(Key::Enter, 1)?;
@@ -376,7 +386,7 @@ fn command_or_shortcut_opens_the_same_menu_and_arguments_apply_immediately() -> 
     }
     assert!(c.submit_line("m proj").is_err());
     c.history.push("m proj", 1)?;
-    assert_eq!(c.history.get(0, 1).as_deref(), Some("proj"));
+    assert_eq!(c.history.get(0, 1).as_deref(), Some("m proj"));
     c.key(Key::Enter, 1)?;
     c.key(Key::Ctrl('a'), 1)?;
     c.key(Key::Ctrl('c'), 1)?;

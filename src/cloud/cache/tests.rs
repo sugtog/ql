@@ -10,7 +10,7 @@ fn range_cache_checks_integrity_expiry_and_budget() -> anyhow::Result<()> {
     let dir = temp.path().join("arco-v1");
     let url = format!("{}/temperature/1.0.0.0", super::super::BASE_URL);
     let entry = |start| Entry {
-        path: dir.join(format!("arco-{start}.qlc")),
+        path: dir.join(format!("arco-{start}.vlc")),
         range_len: None,
         cache: cache_state(&dir, None),
     };
@@ -50,7 +50,7 @@ fn range_cache_checks_integrity_expiry_and_budget() -> anyhow::Result<()> {
     fs::write(&a.path, [1, 2, 3, 4, 5, 6, 7, 8])?;
     assert_eq!(a.read(4, true), None);
     entry(10).save(&data);
-    let foreign = dir.join("arco-other-session.qlc");
+    let foreign = dir.join("arco-other-session.vlc");
     fs::write(&foreign, b"session2")?;
     cache_state(&dir, None).update(&dir, |state, _| assert!(state.files.contains_key(&foreign)));
     let keep = dir.join("other");
@@ -82,7 +82,7 @@ fn epoch_suffix_keeps_regular_keys_unchanged() -> anyhow::Result<()> {
             .file_name()
             .unwrap()
             .to_string_lossy()
-            .ends_with("-e42.qlc")
+            .ends_with("-e42.vlc")
     );
     Ok(())
 }
@@ -99,7 +99,7 @@ fn cache_budget_accepts_positive_mib_only() {
 #[test]
 fn tables_and_coordinates_share_one_lru() -> anyhow::Result<()> {
     let dir = tempfile::tempdir()?;
-    let file = |name: &str| dir.path().join(format!("arco-{name}.qlc"));
+    let file = |name: &str| dir.path().join(format!("arco-{name}.vlc"));
     let anchors = [".zmetadata", "longitude_0", "latitude_0", "level_0"];
     let write = |key: &str, age: u64| -> std::io::Result<()> {
         let mut f = fs::File::create(file(key))?;
@@ -131,7 +131,7 @@ fn concurrent_saves_trim_from_one_inventory() -> anyhow::Result<()> {
         let root = dir.path().to_owned();
         tasks.push(std::thread::spawn(move || {
             let entry = Entry {
-                path: root.join(format!("arco-{i}.qlc")),
+                path: root.join(format!("arco-{i}.vlc")),
                 range_len: None,
                 cache: cache_state(&root, None),
             };
@@ -239,7 +239,7 @@ fn low_space_trims_immediately_and_recovers_without_changing_the_setting() -> an
     let temp = tempfile::tempdir()?;
     let mut state = CacheState::default();
     let write = |i, n, state: &mut CacheState| -> std::io::Result<()> {
-        let path = temp.path().join(format!("arco-{i}.qlc"));
+        let path = temp.path().join(format!("arco-{i}.vlc"));
         fs::File::create(&path)?.set_len(n)?;
         state.record(&path);
         Ok(())
@@ -272,7 +272,7 @@ fn interleaved_writers_recheck_hits_and_share_bounded_changes() -> anyhow::Resul
     };
     let left = new_writer();
     let right = new_writer();
-    let file = |i| dir.join(format!("arco-{i:03}.qlc"));
+    let file = |i| dir.join(format!("arco-{i:03}.vlc"));
     let entry = |i, cache: &Arc<Cache>| Entry {
         path: file(i),
         cache: cache.clone(),

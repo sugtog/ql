@@ -915,10 +915,8 @@ pub struct Layer {
     /// 読み込んだ標本・全期間の実データ範囲。色階級の頑健な基準とは別に保持する。
     pub min: f64,
     pub max: f64,
-    /// 外れ値を階級の端へ送るときの色基準。旧プリセットには存在しない。
-    #[serde(default)]
+    /// 外れ値を階級の端へ送るときの色基準。
     pub color_min: Option<f64>,
-    #[serde(default)]
     pub color_max: Option<f64>,
     /// 外れ値のために自動階級の対象を狭めたか。時刻を進めても変えない。
     pub trimmed: bool,

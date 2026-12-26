@@ -86,7 +86,7 @@ fn home() -> Result<PathBuf> {
 }
 
 fn socket_dir() -> Result<PathBuf> {
-    Ok(home()?.join(".cache/ql/ssh"))
+    Ok(home()?.join(".cache/viloka/ssh"))
 }
 
 fn private_dir(dir: &Path) -> Result<()> {
@@ -116,17 +116,30 @@ fn ssh(host: &str) -> Result<Command> {
     Ok(cmd)
 }
 
-// SSH 先の非対話シェルでは ~/.local/bin が PATH にない場合がある。
+// 既定の導入記録と一致すれば、PATH 上の同名コマンドを起動せずに使う。
+// 手動ビルドや独自 PREFIX はバージョン出力で識別する。
+const REMOTE_VL: &str = concat!(
+    r#"vl_path() { local_vl="$HOME/.local/bin/vl"; record="$HOME/.local/share/viloka/install.cksum"; "#,
+    r#"candidate=$(command -v vl 2>/dev/null) || candidate=; "#,
+    r#"if [ "$candidate" != "$local_vl" ] && [ -f "$local_vl" ] && [ -x "$local_vl" ] && [ -f "$record" ] && "#,
+    r#"IFS= read -r installed < "$record" && sum=$(cksum < "$local_vl" 2>/dev/null) && "#,
+    r#"[ "$installed" = "viloka-v1 $sum" ]; then printf "%s\n" "$local_vl"; return 0; fi; "#,
+    r#"for vl in "$candidate" "$local_vl"; do "#,
+    r#"[ -f "$vl" ] && [ -x "$vl" ] || continue; "#,
+    r#"version=$("$vl" --version </dev/null 2>/dev/null) || continue; "#,
+    r#"case "$version" in "Viloka "*) printf "%s\n" "$vl"; return 0;; esac; done; return 1; }; "#,
+);
+
 // 引数は固定コマンド名と上で検査した英数字の識別子に限定する。
 fn remote(command: &str) -> String {
     // SSH の認証中はパスワード入力などを OpenSSH に任せ、端末の raw モードを開始しない。
     let ready = if command == "__worker" {
-        "printf ql1W; "
+        "printf vl1W; "
     } else {
         ""
     };
     format!(
-        r#"exec /bin/sh -c '{ready}if command -v ql >/dev/null 2>&1; then exec ql {command}; else exec "$HOME/.local/bin/ql" {command}; fi'"#
+        r#"exec /bin/sh -c '{REMOTE_VL}vl=$(vl_path) || {{ echo "Viloka executable not found" >&2; exit 127; }}; {ready}exec "$vl" {command}'"#
     )
 }
 
@@ -145,10 +158,10 @@ fn pipe(host: &str, command: &str, expected: &[u8; 4]) -> Result<Link> {
     let mut ready = [0; 4];
     reader
         .read_exact(&mut ready)
-        .with_context(|| format!("ssh {host} で ql に接続できません"))?;
+        .with_context(|| format!("ssh {host} で vl に接続できません"))?;
     ensure!(
         &ready == expected,
-        "SSH の応答が正しくありません。両側の ql の版とログイン時の標準出力を確認してください"
+        "SSH の応答が正しくありません。両側の vl の版とログイン時の標準出力を確認してください"
     );
     Ok(Link {
         reader: Box::new(reader),
@@ -157,7 +170,7 @@ fn pipe(host: &str, command: &str, expected: &[u8; 4]) -> Result<Link> {
 }
 
 pub fn worker(host: &str) -> Result<Link> {
-    pipe(host, "__worker", b"ql1W")
+    pipe(host, "__worker", b"vl1W")
 }
 
 pub fn attach(host: &str, id: Option<&str>) -> Result<Link> {
@@ -167,7 +180,7 @@ pub fn attach(host: &str, id: Option<&str>) -> Result<Link> {
         cmd.push(' ');
         cmd.push_str(id);
     }
-    pipe(host, &cmd, b"ql1A")
+    pipe(host, &cmd, b"vl1A")
 }
 
 const PING: u8 = b'?';
@@ -189,14 +202,14 @@ fn request(path: &Path, kind: u8) -> Result<UnixStream> {
 
 fn begin(mut s: UnixStream, kind: u8) -> Result<UnixStream> {
     timeout(&s, Some(Duration::from_secs(8)))?;
-    let tag = [b'q', b'l', b'1', kind];
+    let tag = [b'v', b'l', b'1', kind];
     s.write_all(&tag)?;
     let mut ack = [0; 4];
     s.read_exact(&mut ack)
-        .context("手元の ql が転送に応答しません")?;
+        .context("手元の vl が転送に応答しません")?;
     ensure!(
         tag == ack,
-        "ql の転送方式が異なります。両側の ql を更新してください"
+        "vl の転送方式が異なります。両側の vl を更新してください"
     );
     // 疎通確認では相手が応答後すぐに閉じるため、ソケットを再設定しない。
     if kind != PING {
@@ -210,8 +223,8 @@ fn accept(s: &mut UnixStream, kind: u8) -> Result<bool> {
     let mut tag = [0; 4];
     s.read_exact(&mut tag)?;
     ensure!(
-        &tag[..3] == b"ql1" && (tag[3] == kind || tag[3] == PING),
-        "ql の転送要求が正しくありません"
+        &tag[..3] == b"vl1" && (tag[3] == kind || tag[3] == PING),
+        "vl の転送要求が正しくありません"
     );
     s.write_all(&tag)?;
     if tag[3] == kind {
@@ -239,7 +252,7 @@ fn spawn_display(mut socket: UnixStream, executable: &Path) -> Result<()> {
 // 読み替えた名前でソケットに接続できるのは、同じユーザーの中だけ。
 // 一つのログインから複数の図を開いても、それぞれ別のプロセスが受け持つ。
 fn listen() -> Result<()> {
-    // インストール先の実行ファイルを更新しても、新しい図には更新後の ql を使う。
+    // インストール先の実行ファイルを更新しても、新しい図には更新後の vl を使う。
     let executable = env::current_exe()?;
     let dir = socket_dir()?;
     private_dir(&dir)?;
@@ -251,7 +264,7 @@ fn listen() -> Result<()> {
         let executable = executable.clone();
         thread::spawn(move || {
             if let Err(e) = spawn_display(socket, &executable) {
-                eprintln!("ql: {}", localized(&format!("{e:#}")));
+                eprintln!("vl: {}", localized(&format!("{e:#}")));
             }
         });
     }
@@ -275,7 +288,7 @@ fn current_route(dir: &Path, token: &str, connection: &str) -> Result<PathBuf> {
         .split_once('-')
         .filter(|(c, i)| valid_id(c) && valid_id(i))
     else {
-        bail!("この SSH 接続には ql の表示経路がありません");
+        bail!("この SSH 接続には vl の表示経路がありません");
     };
     let recorded = fs::read_to_string(dir.join(format!("s-{client}-{id}")))
         .context("この SSH 接続の転送情報を確認できません")?;
@@ -291,7 +304,7 @@ fn from_current_login() -> Result<Link> {
     private_dir(&dir)?;
     let socket = current_route(
         &dir,
-        &env::var("QL_SSH_ROUTE").unwrap_or_default(),
+        &env::var("VILOKA_SSH_ROUTE").unwrap_or_default(),
         &env::var("SSH_CONNECTION").unwrap_or_default(),
     )?;
     Link::from_socket(request(&socket, DISPLAY)?)
@@ -302,7 +315,7 @@ pub fn connect_display() -> Result<Link> {
         Ok(link) => return Ok(link),
         Err(e) => e,
     };
-    let host = env::var("QL_SSH_HOST")
+    let host = env::var("VILOKA_SSH_HOST")
         .ok()
         .filter(|s| valid_name(s))
         .unwrap_or_else(|| "HOST".into());
@@ -313,7 +326,7 @@ pub fn connect_display() -> Result<Link> {
     };
     if !io::stdin().is_terminal() {
         bail!(
-            "{reason:#}\n手元で ql setup {host} を実行して再ログインするか、ql {host}:/path/to/data.nc を使ってください。{note}"
+            "{reason:#}\n手元で vl setup {host} を実行して再ログインするか、vl {host}:/path/to/data.nc を使ってください。{note}"
         );
     }
     let dir = socket_dir()?;
@@ -325,10 +338,10 @@ pub fn connect_display() -> Result<Link> {
     let id = pending.path().file_name().unwrap().to_string_lossy();
     let listener = UnixListener::bind(pending.path().join("link"))?;
     let message = format!(
-        "{reason:#}\n手元の別端末で ql attach {host} {} を実行してください。Ctrl+C で中止できます。{note}",
+        "{reason:#}\n手元の別端末で vl attach {host} {} を実行してください。Ctrl+C で中止できます。{note}",
         &id[2..]
     );
-    eprintln!("ql: {}", localized(&message));
+    eprintln!("vl: {}", localized(&message));
     for s in listener.incoming() {
         let mut s = s?;
         if accept(&mut s, ATTACH).unwrap_or(false) {
@@ -365,14 +378,14 @@ fn relay(id: Option<&str>) -> Result<()> {
             [] => bail!("このユーザーが接続待ちにしている図はありません"),
             [id] => id.clone(),
             ids => bail!(
-                "待機中の図が複数あります。ql attach HOST 番号 で選択してください。\n{}",
+                "待機中の図が複数あります。vl attach HOST 番号 で選択してください。\n{}",
                 ids.join("\n")
             ),
         },
     };
     let mut reader = request(&dir.join(format!("a-{id}/link")), ATTACH)?;
     let mut writer = reader.try_clone()?;
-    io::stdout().write_all(b"ql1A")?;
+    io::stdout().write_all(b"vl1A")?;
     io::stdout().flush()?;
     thread::spawn(move || {
         let _ = io::copy(&mut io::stdin().lock(), &mut writer);
@@ -409,6 +422,70 @@ pub fn dispatch(args: &[String]) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn remote_helpers_use_only_a_viloka_command() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("path");
+        let home = dir.path().join("home");
+        fs::create_dir_all(&path)?;
+        fs::create_dir_all(home.join(".local/bin"))?;
+        let foreign = path.join("vl");
+        fs::write(
+            &foreign,
+            "#!/bin/sh\ncase \"$1\" in --version) echo version > \"$HOME/foreign_version\"; echo Other;; *) echo invoked > \"$HOME/foreign\";; esac\n",
+        )?;
+        fs::set_permissions(&foreign, fs::Permissions::from_mode(0o700))?;
+        let viloka = home.join(".local/bin/vl");
+        fs::write(
+            &viloka,
+            "#!/bin/sh\ncase \"$1\" in --version) echo 'Viloka 2.0.0';; __info) echo selected;; esac\n",
+        )?;
+        fs::set_permissions(&viloka, fs::Permissions::from_mode(0o700))?;
+        let run = || {
+            Command::new("/bin/sh")
+                .args(["-c", &remote("__info")])
+                .env_clear()
+                .env("PATH", format!("{}:/usr/bin:/bin", path.display()))
+                .env("HOME", &home)
+                .output()
+        };
+        let output = run()?;
+        assert!(output.status.success());
+        assert_eq!(output.stdout, b"selected\n");
+        assert!(!home.join("foreign").exists());
+        fs::remove_file(home.join("foreign_version"))?;
+
+        let sum = Command::new("cksum")
+            .stdin(Stdio::from(fs::File::open(&viloka)?))
+            .output()?;
+        assert!(sum.status.success());
+        let record = home.join(".local/share/viloka/install.cksum");
+        fs::create_dir_all(record.parent().unwrap())?;
+        fs::write(
+            &record,
+            format!("viloka-v1 {}", String::from_utf8_lossy(&sum.stdout)),
+        )?;
+        let output = run()?;
+        assert!(output.status.success());
+        assert_eq!(output.stdout, b"selected\n");
+        assert!(!home.join("foreign_version").exists());
+
+        fs::remove_file(viloka)?;
+        let output = run()?;
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        assert!(!home.join("foreign").exists());
+        fs::write(
+            &foreign,
+            "#!/bin/sh\ncase \"$1\" in --version) echo 'Viloka 2.0.0';; __info) echo manual;; esac\n",
+        )?;
+        let output = run()?;
+        assert!(output.status.success());
+        assert_eq!(output.stdout, b"manual\n");
+        Ok(())
+    }
 
     #[test]
     fn host_and_session_arguments_are_data() {

@@ -53,17 +53,12 @@ pub struct Save {
     pub format: Format,
     pub dpi: u32,
     pub inches: f64,
-    /// 保存図の背景テーマ。省略された旧 SSH メッセージは白地にする。
-    #[serde(default = "default_save_theme")]
+    /// 保存図の背景テーマ。
     pub theme: ThemeMode,
     pub playback: Playback,
     pub movie_size: u32,
     pub overwrite: bool,
     pub batch: Option<Batch>,
-}
-
-fn default_save_theme() -> ThemeMode {
-    ThemeMode::Light
 }
 
 /// 両端を含む。指定しない軸は平均区間も含めて元の表示を引き継ぐ。
@@ -264,7 +259,7 @@ pub(crate) fn output_file(spec: &Save) -> Result<tempfile::NamedTempFile> {
         p.display()
     );
     tempfile::Builder::new()
-        .prefix(".ql-")
+        .prefix(".viloka-")
         .suffix(&format!(".{}", spec.format.suffix()))
         .tempfile_in(parent)
         .with_context(|| format!("保存先を確認してください。{}", parent.display()))

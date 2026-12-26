@@ -314,6 +314,7 @@ impl Screen {
         };
         let mut response = Response {
             theme: Some(c.config.theme),
+            alt_icon: Some(c.config.alt_icon),
             extra_height: extra,
             ime: c
                 .panels
@@ -351,7 +352,7 @@ impl Screen {
                 && self.title.as_deref() != Some(name)
             {
                 self.title = Some(name.to_owned());
-                response.title = Some(format!("ql — {}", name.to_string_lossy()));
+                response.title = Some(format!("Viloka — {}", name.to_string_lossy()));
             }
             if src.width == width && src.height <= target_height {
                 // 通常のコマ送りでは画素の所有権を共有し、全画面の複写を省く。
@@ -398,7 +399,7 @@ impl Screen {
             }
         } else {
             if self.title.take().is_some() {
-                response.title = Some("ql".to_owned());
+                response.title = Some("Viloka".to_owned());
             }
             background()?
         };

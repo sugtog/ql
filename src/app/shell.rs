@@ -28,7 +28,7 @@ impl Running {
         let (done, output) = bounded(1);
         let (cancel, stop) = bounded(1);
         let worker = thread::Builder::new()
-            .name("ql-shell".into())
+            .name("viloka-shell".into())
             .spawn(move || {
                 let _ = done.send(run(&command, window, stop));
                 super::wake();

@@ -1,11 +1,11 @@
 use anyhow::{Result, ensure};
-use ql::{
+use std::process::ExitCode;
+use viloka::{
     app, catalog,
     channel::{self, Reply, Request},
     config::Config,
     service, ssh,
 };
-use std::process::ExitCode;
 
 mod update;
 
@@ -15,9 +15,9 @@ fn main() -> ExitCode {
     if let Err(e) = launch(args, &mut code) {
         let mut msg = format!("{e:#}");
         if !e.is::<service::StartupError>() && Config::load().is_ok_and(|c| c.language == "en") {
-            msg = ql::i18n::translated(&msg)
+            msg = viloka::i18n::translated(&msg)
         }
-        eprintln!("ql: {msg}");
+        eprintln!("vl: {msg}");
         return ExitCode::from(code);
     }
     ExitCode::SUCCESS
@@ -30,11 +30,11 @@ fn launch(args: Vec<String>, code: &mut u8) -> Result<()> {
         let base = cfg.index_base;
         let end = base + 7;
         println!(
-            "ql PATH...\nql -d [VAR,...] DATASET\nql -g era5 [VAR,...] [all|final|TIME|START..END]\n\n  ql t.nc\n  ql 'era5_{{u,v,t}}_*.nc'\n  ql -d era5\n  ql -d t era5\n  ql -g era5\n  ql -g era5 q,u,v all\n  ql -g era5 q,u,v 2022-12-31T00:00Z..2023-01-01T00:00Z\n  ql host:/data/t.nc\n  ql host: -d era5\n  ql update [--dry-run]\n  ql setup HOST [--remove] [--dry-run]\n  ql attach HOST\n"
+            "vl PATH...\nvl -d [VAR,...] DATASET\nvl -g era5 [VAR,...] [all|final|TIME|START..END]\n\n  vl t.nc\n  vl 'era5_{{u,v,t}}_*.nc'\n  vl -d era5\n  vl -d t era5\n  vl -g era5\n  vl -g era5 q,u,v all\n  vl -g era5 q,u,v 2022-12-31T00:00Z..2023-01-01T00:00Z\n  vl host:/data/t.nc\n  vl host: -d era5\n  vl update [--dry-run]\n  vl setup HOST [--remove] [--dry-run]\n  vl attach HOST\n"
         );
         if cfg.language == "en" {
             println!(
-                "In the figure or at ql>, type a command and press Enter.
+                "In the figure or at vl>, type a command and press Enter.
   Enter  actions    help  usage     Tab  complete     Ctrl+P / Ctrl+N  history
   ← →  time     ↑ ↓  level      Ctrl+B / Ctrl+F  back / forward      Space  play / pause
   Ctrl+E  level       Ctrl+Q  colormap      +  layers
@@ -58,7 +58,7 @@ fn launch(args: Vec<String>, code: &mut u8) -> Result<()> {
             )
         } else {
             println!(
-                "図または端末の ql> で入力し、Enter で確定します。
+                "図または端末の vl> で入力し、Enter で確定します。
   Enter  操作一覧    help  使い方    Tab  補完    Ctrl+P / Ctrl+N  履歴
   ← →  時刻    ↑ ↓  高度    Ctrl+B / Ctrl+F  戻る・進む    Space  再生・停止
   Ctrl+E  高度        Ctrl+Q  配色        +  重ね描き
@@ -84,7 +84,7 @@ fn launch(args: Vec<String>, code: &mut u8) -> Result<()> {
         return Ok(());
     }
     if args.len() == 1 && name == "--version" {
-        println!("ql {}", env!("CARGO_PKG_VERSION"));
+        println!("Viloka {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     if name == "update" {
@@ -93,25 +93,25 @@ fn launch(args: Vec<String>, code: &mut u8) -> Result<()> {
             [] => false,
             [flag] if flag == "--dry-run" => true,
             [flag] if flag == "--help" || flag == "-h" => {
-                println!("ql update [--dry-run]");
+                println!("vl update [--dry-run]");
                 return Ok(());
             }
-            _ => anyhow::bail!("ql update [--dry-run]"),
+            _ => anyhow::bail!("vl update [--dry-run]"),
         };
         *code = 1;
         return update::run(dry_run);
     }
     if args.len() == 1 && name == "__point" {
-        return ql::engine::point_worker();
+        return viloka::engine::point_worker();
     }
     if args.len() == 1 && name == "__climate" {
-        return ql::climate::worker();
+        return viloka::climate::worker();
     }
     if args.len() == 1 && name == "__planes" {
-        return ql::store::sequence::worker();
+        return viloka::store::sequence::worker();
     }
     if let Ok(exe) = std::env::current_exe() {
-        ql::engine::point_workers(exe);
+        viloka::engine::point_workers(exe);
     }
     if ssh::dispatch(&args)? {
         return Ok(());
@@ -126,7 +126,7 @@ fn launch(args: Vec<String>, code: &mut u8) -> Result<()> {
         "__display" if args.len() == 1 => app::run(channel::remote(ssh::stdio(), Reply::End), true),
         "attach" => {
             *code = 2;
-            ensure!((2..=3).contains(&args.len()), "ql attach HOST [ID]");
+            ensure!((2..=3).contains(&args.len()), "vl attach HOST [ID]");
             *code = 1;
             let link = ssh::attach(&args[1], args.get(2).map(String::as_str))?;
             app::run(channel::remote(link, Reply::End), true)
@@ -137,7 +137,7 @@ fn launch(args: Vec<String>, code: &mut u8) -> Result<()> {
                 catalog::validate(&inputs)?;
                 ensure!(
                     !ssh::is_remote(),
-                    "接続先を指定するときは手元から ql を起動してください"
+                    "接続先を指定するときは手元から Viloka を起動してください"
                 );
                 *code = 1;
                 let client = channel::remote(ssh::worker(host)?, Reply::End);

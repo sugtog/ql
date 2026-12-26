@@ -176,7 +176,7 @@ impl Session {
         self.event(Event::Click(center(r)))
     }
     fn snapshot(&self, name: &str) -> Result<()> {
-        let Some(dir) = std::env::var_os("QL_TEST_OUT") else {
+        let Some(dir) = std::env::var_os("VILOKA_TEST_OUT") else {
             return Ok(());
         };
         std::fs::create_dir_all(&dir)?;

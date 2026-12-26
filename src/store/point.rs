@@ -23,9 +23,9 @@ use std::{
 
 pub(crate) static EXE: OnceLock<PathBuf> = OnceLock::new();
 
-/// ライブラリの呼び出し元を誤って再起動しないよう、ql 自身が起動時に登録する。
-pub fn point_workers(ql: PathBuf) {
-    let _ = EXE.set(ql);
+/// ライブラリの呼び出し元を誤って再起動しないよう、Viloka 自身が起動時に登録する。
+pub fn point_workers(executable: PathBuf) {
+    let _ = EXE.set(executable);
 }
 
 pub(crate) const LIMIT: u64 = 32 * 1024 * 1024;

@@ -33,6 +33,8 @@ pub struct Config {
     pub index_base: usize,
     pub language: String,
     pub theme: ThemeMode,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub alt_icon: bool,
     /// PNG/PDF/動画の背景。画面テーマとは独立し、既定は白地。
     pub save_theme: ThemeMode,
     pub baseline: [i32; 2],
@@ -57,6 +59,7 @@ impl Default for Config {
             index_base: 1,
             language: "ja".into(),
             theme: ThemeMode::System,
+            alt_icon: false,
             save_theme: ThemeMode::Light,
             baseline: [1991, 2020],
             smooth: false,
@@ -78,7 +81,7 @@ fn dir(env_var: &str, default: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| env::var_os("HOME").map(|home| PathBuf::from(home).join(default)))
-        .map(|v| v.join("ql"))
+        .map(|v| v.join("viloka"))
 }
 pub fn config_dir() -> Option<PathBuf> {
     dir("XDG_CONFIG_HOME", ".config")
@@ -109,9 +112,6 @@ fn file() -> Result<PathBuf> {
         .join("config.toml"))
 }
 
-// 旧版は他の設定を保存したときも、この値をテーマ追従の印として書き込んだ。
-const OLD_GRID_AUTO: [u8; 3] = [92, 102, 120];
-
 impl Config {
     pub fn load() -> Result<Self> {
         let path = file()?;
@@ -121,15 +121,7 @@ impl Config {
         Self::parse(&fs::read_to_string(&path)?).with_context(|| path.display().to_string())
     }
     pub fn parse(s: &str) -> Result<Self> {
-        let mut settings: Self = toml::from_str(s)?;
-        if settings.grid.color == OLD_GRID_AUTO
-            && toml::from_str::<toml::Table>(s)?["grid"]
-                .get("literal_color")
-                .and_then(toml::Value::as_bool)
-                != Some(true)
-        {
-            settings.grid.color = GridStyle::default().color;
-        }
+        let settings: Self = toml::from_str(s)?;
         settings.validate()?;
         Ok(settings)
     }
@@ -187,13 +179,8 @@ impl Config {
             toml::Table::new()
         };
         table.remove("fps");
+        table.remove("alt_icon");
         table.extend(toml::Table::try_from(self)?);
-        // 旧予約色を改めて指定した場合だけ、自動保存された値と区別する。
-        if self.grid.color == OLD_GRID_AUTO
-            && let Some(grid) = table["grid"].as_table_mut()
-        {
-            grid.insert("literal_color".into(), true.into());
-        }
         write_private(&path, toml::to_string_pretty(&table)?.as_bytes())
     }
 }
@@ -226,6 +213,22 @@ mod tests {
     }
 
     #[test]
+    fn default_icon_is_implicit() {
+        let mut cfg = Config::default();
+        assert!(
+            !toml::Table::try_from(&cfg)
+                .unwrap()
+                .contains_key("alt_icon")
+        );
+        cfg.alt_icon = true;
+        assert!(
+            Config::parse(&toml::to_string(&cfg).unwrap())
+                .unwrap()
+                .alt_icon
+        );
+    }
+
+    #[test]
     fn defaults_and_overrides() {
         let settings = Config::parse("").unwrap();
         assert_eq!(settings.index_base, 1);
@@ -238,14 +241,12 @@ mod tests {
         assert!(partial.grid.enabled && partial.grid.labels);
         assert_eq!(partial.grid.width, settings.grid.width);
         assert_eq!(partial.grid.color, [51; 3]);
-        let old = "[grid]\ncolor = [92, 102, 120]";
-        assert_eq!(Config::parse(old).unwrap().grid.color, [51; 3]);
         assert_eq!(
-            Config::parse(&format!("{old}\nliteral_color = true"))
+            Config::parse("[grid]\ncolor = [92, 102, 120]")
                 .unwrap()
                 .grid
                 .color,
-            OLD_GRID_AUTO
+            [92, 102, 120]
         );
         let grid = Config::parse(
             "[grid]\nenabled = true\nlabels = false\nwidth = 1.4\ncolor = [12, 34, 56]",

@@ -1,4 +1,4 @@
-//! 別の ql との交互書き込み時だけ、直近の追加・削除名を共有する。
+//! 別の Viloka との交互書き込み時だけ、直近の追加・削除名を共有する。
 //! 容量・利用時刻は実ファイルから得る。履歴がつながらなければ全件を調べ直す。
 use super::*;
 
@@ -15,7 +15,7 @@ impl CacheState {
         stamp: Option<SystemTime>,
     ) -> Option<Changes> {
         let external = self.modified.is_some() && self.modified != stamp;
-        // 単独利用に戻ったら、他の ql が参照できる履歴の長さで共有を終える。
+        // 単独利用に戻ったら、他の Viloka が参照できる履歴の長さで共有を終える。
         if external {
             self.share_left = HISTORY;
         }
@@ -68,7 +68,7 @@ impl Changes {
                 return false;
             }
             for name in names {
-                if name.contains('/') || !name.starts_with("arco-") || !name.ends_with(".qlc") {
+                if name.contains('/') || !name.starts_with("arco-") || !name.ends_with(".vlc") {
                     return false;
                 }
                 let path = dir.join(name);

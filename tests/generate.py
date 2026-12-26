@@ -35,7 +35,7 @@ temp = (302. + (p-1000.) / 15. - 52. * np.sin(y)**2
 daily = temp.astype('f8').reshape(2, 4, 3, 64, 32).mean(axis=1).astype('f4')
 for name, data, period in [('temp_6h', temp, None), ('temp_day', daily, 24)]:
     with Dataset(out / f'{name}.nc', 'w') as ds:
-        ds.title = 'Synthetic temperature field for ql tests'
+        ds.title = 'Synthetic temperature field for Viloka tests'
         time_axis(ds, hours if period is None else hours[::4], 'hours since 2022-12-31', period)
         axis(ds, 'plev', levels, 'air_pressure', 'hPa').positive = 'down'
         axis(ds, 'lon', lon, 'longitude', 'degrees_east')
@@ -49,7 +49,7 @@ for name, data, period in [('temp_6h', temp, None), ('temp_day', daily, 24)]:
 t, y, x = np.ogrid[:2,:100,:100]
 rain = np.maximum(0, (1 + t) * (1000 - (x - 28 - 6*t)**2 - (y - 58)**2) / 100.).astype('f4')
 with Dataset(out / 'rain_30m.nc', 'w') as ds:
-    ds.title = 'Synthetic precipitation field for ql tests'
+    ds.title = 'Synthetic precipitation field for Viloka tests'
     time_axis(ds, np.array([0, 1800], dtype='i4'), 'seconds since 2024-06-01', 1800)
     axis(ds, 'lon', (90.05 + np.arange(100) * 0.1).astype('f4'), 'longitude', 'degrees_east')
     axis(ds, 'lat', (0.05 + np.arange(100) * 0.1).astype('f4'), 'latitude', 'degrees_north')

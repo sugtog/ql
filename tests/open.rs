@@ -1,5 +1,5 @@
 use anyhow::Result;
-use ql::{
+use viloka::{
     commands,
     engine::Engine,
     view::{Axis, View},
@@ -23,7 +23,7 @@ fn first_frame_step_and_revisit() -> Result<()> {
     assert_eq!(m.levels, [1000., 925., 850.]);
     assert_eq!(m.times[0].to_string(), "2022-12-31 00:00Z");
     assert_eq!(engine.stores[0].reads(), 8);
-    let range = |f: &ql::view::Frame| (f.layer(0).min, f.layer(0).max);
+    let range = |f: &viloka::view::Frame| (f.layer(0).min, f.layer(0).max);
     commands::step(&mut v, m, Axis::Time, 1)?;
     let second = engine.frame(&v, &mut |_, _| Ok(()))?;
     assert_eq!(range(&first), range(&second));
@@ -67,7 +67,7 @@ fn last_half_hour_is_in_initial_scale() -> Result<()> {
 
 #[test]
 fn shared_display_times_do_not_remove_climate_samples() -> Result<()> {
-    use ql::view::Operation;
+    use viloka::view::Operation;
     let dir = tempfile::tempdir()?;
     let write = |name: &str, z: &str, t: &str, unit: &str, data: &[f32]| -> Result<String> {
         let file = dir.path().join(format!("{name}.ctl"));

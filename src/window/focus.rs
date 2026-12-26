@@ -42,19 +42,20 @@ mod platform {
             } else {
                 msg_send![&*workspace, frontmostApplication]
             };
-            let ql: *mut AnyObject = msg_send![class!(NSRunningApplication), currentApplication];
+            let current_app: *mut AnyObject =
+                msg_send![class!(NSRunningApplication), currentApplication];
             let current_pid: i32 = if current.is_null() {
                 0
             } else {
                 msg_send![&*current, processIdentifier]
             };
-            let ql_pid: i32 = if ql.is_null() {
+            let current_app_pid: i32 = if current_app.is_null() {
                 0
             } else {
-                msg_send![&*ql, processIdentifier]
+                msg_send![&*current_app, processIdentifier]
             };
-            // ユーザーが ql の表示中に別のアプリへ移った場合は、その選択を尊重する。
-            if current.is_null() || ql.is_null() || current_pid != ql_pid {
+            // ユーザーが Viloka の表示中に別のアプリへ移った場合は、その選択を尊重する。
+            if current.is_null() || current_app.is_null() || current_pid != current_app_pid {
                 return;
             }
             let app: *mut AnyObject = msg_send![
@@ -69,7 +70,8 @@ mod platform {
                 let own: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
                 let Some(own) = own.as_ref() else { return };
                 let _: () = msg_send![own, yieldActivationToApplication: &*app];
-                let _: Bool = msg_send![&*app, activateFromApplication: &*ql, options: 0usize];
+                let _: Bool =
+                    msg_send![&*app, activateFromApplication: &*current_app, options: 0usize];
             } else {
                 // 以前の macOS では NSApplicationActivateIgnoringOtherApps。
                 let _: Bool = msg_send![&*app, activateWithOptions: 2usize];
@@ -181,16 +183,16 @@ mod platform {
             // X11 のウィンドウマネージャーが起動時の要求を処理しない場合、
             // ウィンドウが実際に表示された後に一度だけフォーカスを移す。
             if std::mem::take(&mut x11.first_frame)
-                && let Some(ql) = native_window(window)
+                && let Some(current_window) = native_window(window)
             {
-                x11.move_focus(x11.previous, ql);
+                x11.move_focus(x11.previous, current_window);
             }
         }
     }
 
     pub(super) fn restore(previous: Previous, window: &Window) {
-        if let Some(ql) = native_window(window) {
-            previous.0.move_focus(ql, previous.0.previous);
+        if let Some(current_window) = native_window(window) {
+            previous.0.move_focus(current_window, previous.0.previous);
         }
     }
 

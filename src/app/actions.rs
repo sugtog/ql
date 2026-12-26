@@ -45,6 +45,17 @@ impl Control {
         {
             return self.source_command(name, rest);
         }
+        if name == "icon" {
+            let mut cfg = self.config.clone();
+            cfg.alt_icon = match rest {
+                "alt" => true,
+                "default" => false,
+                _ => anyhow::bail!("icon alt | icon default"),
+            };
+            cfg.save()?;
+            self.config = cfg;
+            return Ok(Effect::Idle);
+        }
         if name == "buffer" {
             return self.buffer_command(rest);
         }

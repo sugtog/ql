@@ -97,13 +97,13 @@ fn ffmpeg(spec: &Save) -> Result<Command> {
         }
         _ => bail!("動画形式を選んでください"),
     };
-    let exe = env::var_os("QL_FFMPEG")
+    let exe = env::var_os("VILOKA_FFMPEG")
         .map(PathBuf::from)
         .unwrap_or_else(|| program("ffmpeg"));
     let available = Command::new(&exe)
         .args(["-hide_banner", "-encoders"])
         .output()
-        .context("FFmpeg を起動できません。PATH または QL_FFMPEG を確認してください")?;
+        .context("FFmpeg を起動できません。PATH または VILOKA_FFMPEG を確認してください")?;
     ensure!(
         available.status.success()
             && String::from_utf8_lossy(&available.stdout)

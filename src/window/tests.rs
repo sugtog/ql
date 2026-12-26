@@ -2,7 +2,8 @@ use super::*;
 
 #[test]
 fn window_logo_is_an_embedded_icon() {
-    assert!(window_icon().is_some());
+    assert!(window_icon(false).is_some());
+    assert!(window_icon(true).is_some());
 }
 
 #[test]

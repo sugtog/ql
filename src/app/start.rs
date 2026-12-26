@@ -70,7 +70,7 @@ impl Opening {
                     let _ = self.client.tx.send(Request::Exit);
                     if s.starts_with("接続が閉じました") {
                         anyhow::bail!(
-                            "{s}\n相手側の ql の版、またはログイン時の標準出力を確認してください"
+                            "{s}\n相手側の Viloka の版、またはログイン時の標準出力を確認してください"
                         )
                     }
                     anyhow::bail!("{s}")
@@ -170,7 +170,7 @@ impl Opening {
 /// login は SSH ログイン先ですでに端末を確保した場合のみ。
 pub fn run(client: Client, login: bool) -> Result<()> {
     let mut opening = Opening::new(client, login, Config::load()?)?;
-    let headless = std::env::var_os("QL_HEADLESS").is_some();
+    let headless = std::env::var_os("VILOKA_HEADLESS").is_some();
     // 入力エラーや小さなファイルでは空の窓を一瞬だけ開くことを防ぐ。
     loop {
         match opening.poll(Duration::from_millis(25))? {
@@ -187,9 +187,10 @@ pub fn run(client: Client, login: bool) -> Result<()> {
             State::Loading => {}
         }
     }
+    let alt_icon = opening.config.alt_icon;
     let mut pending = Some(opening);
     let mut started: Option<App> = None;
-    window::run("ql", move |e| {
+    window::run("Viloka", alt_icon, move |e| {
         if let Some(app) = &mut started {
             return app.event(e);
         }
@@ -215,7 +216,7 @@ pub fn run(client: Client, login: bool) -> Result<()> {
                 theme: Some(opening.config.theme),
                 title: opening
                     .announced
-                    .then(|| format!("ql — {}", opening.message())),
+                    .then(|| format!("Viloka — {}", opening.message())),
                 active: true,
                 next_tick: Some(Duration::from_millis(7)),
                 ..Default::default()
@@ -228,20 +229,21 @@ impl App {
     /// OS が窓を作っている間も端末の変数選択を受け、最初の取得を始める。
     /// 手元の取得済みの面は窓の作成と並行して描ける。SSH の表示用格子は実寸を待つ。
     fn start_window(mut self) -> Result<()> {
+        let alt_icon = self.c.config.alt_icon;
         if self.c.info.remote || self.c.chosen || self.terminal.is_none() {
             if !self.c.info.remote {
                 self.request(false)?;
             }
-            return window::run("ql", move |e| self.event(e));
+            return window::run("Viloka", alt_icon, move |e| self.event(e));
         }
         std::thread::scope(|scope| {
             let (stop, ready) = crossbeam_channel::bounded::<()>(0);
             let task = std::thread::Builder::new()
-                .name("ql-start".into())
+                .name("viloka-start".into())
                 .spawn_scoped(scope, move || self.first_choice(ready))?;
             let mut pending = Some((stop, task));
             let mut running: Option<Self> = None;
-            window::run("ql", move |e| {
+            window::run("Viloka", alt_icon, move |e| {
                 // 選択中の端末は窓ができるまで待ち受けを続ける。
                 #[cfg(target_os = "macos")]
                 if matches!(e, Event::Prepare { .. })

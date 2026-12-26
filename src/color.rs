@@ -236,15 +236,6 @@ impl Scale {
         self.ticks.len() > self.levels.len()
     }
 
-    pub(crate) fn legacy_diverging(&self, min: f64, max: f64) -> bool {
-        let bound = min.abs().max(max.abs());
-        self.merged_zero()
-            && bound.is_finite()
-            && bound > 0.
-            && self.ticks == AutoScale::Legacy.diverging_ticks(bound)
-            && self.ticks != AutoScale::Standard.diverging_ticks(bound)
-    }
-
     /// 海岸線のコントラストは表示幅によらず、中央色を元の2区間分として評価する。
     pub(crate) fn coast_colors(&self) -> impl Iterator<Item = &[u8; 3]> {
         let middle = self
@@ -528,7 +519,6 @@ pub(crate) fn plot_scale(
 pub(crate) enum AutoScale {
     Standard,
     Trimmed,
-    Legacy,
 }
 
 impl AutoScale {
@@ -537,7 +527,6 @@ impl AutoScale {
             // 0 の両側を統合した後で負5色・中央1色・正5色を目標にする。
             Self::Standard => nice_ticks(-bound, bound, 12., DIVERGING_STEPS),
             Self::Trimmed => nice_ticks(-bound, bound, 16., STEPS),
-            Self::Legacy => nice_ticks(-bound, bound, 10., STEPS),
         }
     }
 }

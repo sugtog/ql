@@ -21,12 +21,17 @@ use std::{mem::MaybeUninit, ptr, sync::Weak};
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 /// 単体起動の Dock には macOS が描画したアイコンを渡す（tools/mac-icon.sh）。
-pub(super) fn set_application_icon() {
+pub(super) fn set_application_icon(alt: bool) {
     use objc2::{AnyThread, MainThreadMarker};
     use objc2_app_kit::{NSApplication, NSImage};
     use objc2_foundation::NSData;
 
-    let icon = NSData::with_bytes(include_bytes!("../../assets/ql_mac.png"));
+    let bytes: &[u8] = if alt {
+        include_bytes!("../../assets/app-icon-mac-alt.png")
+    } else {
+        include_bytes!("../../assets/app-icon-mac.png")
+    };
+    let icon = NSData::with_bytes(bytes);
     if let (Some(main), Some(image)) = (
         MainThreadMarker::new(),
         NSImage::initWithData(NSImage::alloc(), &icon),

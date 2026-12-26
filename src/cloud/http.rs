@@ -13,7 +13,7 @@ use std::{
 };
 
 pub(super) fn offline() -> bool {
-    std::env::var_os("QL_ERA5_CACHE").as_deref() == Some(std::ffi::OsStr::new("only"))
+    std::env::var_os("VILOKA_ERA5_CACHE").as_deref() == Some(std::ffi::OsStr::new("only"))
 }
 
 const MAX_METADATA: usize = 2 * 1024 * 1024;
@@ -100,7 +100,7 @@ impl<'a> Transfer<'a> {
     }
 
     pub(super) fn tail_enabled(&self) -> bool {
-        !offline() && std::env::var_os("QL_CURL").is_none()
+        !offline() && std::env::var_os("VILOKA_CURL").is_none()
     }
 
     pub(super) fn suffix(&self, url: &str, count: usize) -> Result<Option<(u64, Vec<u8>)>> {
@@ -130,10 +130,10 @@ impl<'a> Transfer<'a> {
         }
         ensure!(
             !offline,
-            "QL_ERA5_CACHE=only: キャッシュに必要な範囲がありません ({url})"
+            "VILOKA_ERA5_CACHE=only: キャッシュに必要な範囲がありません ({url})"
         );
         let data = self.network(url, || {
-            if let Some(executable) = std::env::var_os("QL_CURL") {
+            if let Some(executable) = std::env::var_os("VILOKA_CURL") {
                 self.read(&mut curl_command(executable, url, range, max), max, range)
             } else if let Some(result) =
                 curl::get(url, range, max, self.input.generation.clone(), self.id)

@@ -37,10 +37,14 @@ mod mac;
 mod tests;
 mod zoom;
 
-// X11 は RGBA を使う。更新時は assets で rsvg-convert -w 192 -o ql_logo.png ql_logo.svg。
+// X11 は RGBA を使う。更新時は assets で rsvg-convert -w 192 -o app-icon.png app-icon.svg。
 #[cfg(any(not(target_os = "macos"), test))]
-fn window_icon() -> Option<winit::window::Icon> {
-    let png = include_bytes!("../assets/ql_logo.png");
+fn window_icon(alt: bool) -> Option<winit::window::Icon> {
+    let png: &[u8] = if alt {
+        include_bytes!("../assets/app-icon-alt.png")
+    } else {
+        include_bytes!("../assets/app-icon.png")
+    };
     let mut reader = png::Decoder::new(std::io::Cursor::new(png))
         .read_info()
         .ok()?;
@@ -179,6 +183,7 @@ pub struct Response {
     pub pointer: Pointer,
     pub pixels: Option<Pixels>,
     pub theme: Option<ThemeMode>,
+    pub alt_icon: Option<bool>,
     pub close: bool,
     pub title: Option<String>,
     /// 利用者が要求した処理または再生が続いている間だけ true。
@@ -193,7 +198,11 @@ pub struct Response {
     pub next_tick: Option<Duration>,
 }
 
-pub fn run(title: &str, callback: impl FnMut(Event) -> Result<Response>) -> Result<()> {
+pub fn run(
+    title: &str,
+    alt_icon: bool,
+    callback: impl FnMut(Event) -> Result<Response>,
+) -> Result<()> {
     // `__display` may be spawned by the local SSH listener, so capture the
     // foreground terminal in this process immediately before creating a window.
     let previous_focus = focus::capture();
@@ -210,6 +219,7 @@ pub fn run(title: &str, callback: impl FnMut(Event) -> Result<Response>) -> Resu
     let _ = PROXY.set(event_loop.create_proxy());
     let mut app = App {
         title: title.into(),
+        alt_icon,
         callback,
         display: None,
         error: None,
@@ -232,6 +242,7 @@ pub fn run(title: &str, callback: impl FnMut(Event) -> Result<Response>) -> Resu
 
 struct App<F> {
     title: String,
+    alt_icon: bool,
     callback: F,
     display: Option<Display>,
     error: Option<anyhow::Error>,
@@ -248,7 +259,7 @@ impl<F: FnMut(Event) -> Result<Response>> App<F> {
             && let Some(display) = &self.display
         {
             // `focus::restore` checks the current foreground window/application before
-            // acting, so switching away from ql while it is open is never overwritten.
+            // acting, so switching away from Viloka while it is open is never overwritten.
             focus::restore(previous, &display.window);
         }
     }
@@ -274,11 +285,11 @@ impl<F: FnMut(Event) -> Result<Response>> App<F> {
             .with_inner_size(LogicalSize::new(width, height))
             .with_min_inner_size(LogicalSize::new(390., 300.));
         #[cfg(not(target_os = "macos"))]
-        let attr = attr.with_window_icon(window_icon());
+        let attr = attr.with_window_icon(window_icon(self.alt_icon));
         #[cfg(target_os = "macos")]
         let attr = {
             use winit::platform::macos::WindowAttributesExtMacOS;
-            mac::set_application_icon();
+            mac::set_application_icon(self.alt_icon);
             attr.with_accepts_first_mouse(true)
         };
         #[cfg(target_os = "macos")]
@@ -345,7 +356,7 @@ impl<F: FnMut(Event) -> Result<Response>> App<F> {
         let closing = matches!(e, Event::Close);
         let reply = (self.callback)(e)?;
         if closing || reply.close {
-            // Restore before the platform destroys or deactivates the ql window.
+            // Restore before the platform destroys or deactivates the Viloka window.
             self.restore_focus();
             el.exit();
             return Ok(());
@@ -357,6 +368,15 @@ impl<F: FnMut(Event) -> Result<Response>> App<F> {
             self.deadline = if tick { next } else { next.min(self.deadline) };
         }
         if let Some(display) = &mut self.display {
+            if let Some(alt) = reply.alt_icon
+                && alt != self.alt_icon
+            {
+                #[cfg(target_os = "macos")]
+                mac::set_application_icon(alt);
+                #[cfg(not(target_os = "macos"))]
+                display.window.set_window_icon(window_icon(alt));
+                self.alt_icon = alt;
+            }
             display.pointer = reply.pointer;
             let cursor = display.press.map_or_else(
                 || display.pointer.cursor(false),

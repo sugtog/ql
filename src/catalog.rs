@@ -52,7 +52,7 @@ impl Catalog {
 }
 
 pub fn validate(args: &[String]) -> Result<()> {
-    let usage = "ql PATH...、ql -d [VAR,...] DATASET または ql -g era5 [VAR,...] [PERIOD]";
+    let usage = "vl PATH...、vl -d [VAR,...] DATASET または vl -g era5 [VAR,...] [PERIOD]";
     ensure!(
         !args.is_empty() && !args.iter().any(String::is_empty),
         "{usage}"
@@ -388,7 +388,7 @@ fn load(job: Job, mut read: impl FnMut(&Path) -> Result<Vec<Source>>) -> Result<
 
 type CachedFields = Option<Result<Vec<Source>>>;
 
-// ql のヘッダだけを先に復元し、netCDF C ライブラリと時刻結合は従来通り入力順に処理する。
+// Viloka のヘッダだけを先に復元し、netCDF C ライブラリと時刻結合は従来通り入力順に処理する。
 fn cached(input: &[File], cache: Option<&Path>) -> Vec<CachedFields> {
     use rayon::prelude::*;
     let Some(dir) = cache.filter(|_| input.len() >= 8) else {

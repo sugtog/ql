@@ -482,7 +482,7 @@ fn pool() -> Option<&'static Pool> {
         wake_receiver.set_nonblocking(true).ok()?;
         let (ready, started) = bounded(1);
         thread::Builder::new()
-            .name("ql-libcurl-multi".into())
+            .name("viloka-libcurl-multi".into())
             .spawn(move || match CurlMulti::new(api) {
                 Ok(multi) => {
                     let _ = ready.send(true);

@@ -594,7 +594,7 @@ fn area_series_and_layer_confirmation_preserve_the_selected_samples() -> Result<
 }
 
 /// v3 の操作中画面を実描画し、一覧の選択状態とオーバーレイの消長を検査する。
-/// `QL_TEST_OUT=.qa/ui` を指定した実行では、検収用の6画面も保存する。
+/// `VILOKA_TEST_OUT=.qa/ui` を指定した実行では、検収用の6画面も保存する。
 #[test]
 fn v3_ui_screens_and_interaction_overlays() -> Result<()> {
     use crate::view::Axis::*;
@@ -746,7 +746,7 @@ fn v3_ui_screens_and_interaction_overlays() -> Result<()> {
     s.snapshot("v3-details")?;
     s.keys([Esc])?;
 
-    // ql> コマンドフォント: 入力欄を実描画し、入力行を保持する。
+    // vl> コマンドフォント: 入力欄を実描画し、入力行を保持する。
     s.keys([Paste("lev 850".into())])?;
     assert_eq!(s.app.c.editors[1].line(), "lev 850");
     assert!(s.app.screen.extra > 0);

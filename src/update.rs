@@ -1,4 +1,4 @@
-//! 実行中の ql と同じ導入先だけを更新する。SSH 先への転送や設定変更は行わない。
+//! 実行中の vl と同じ導入先だけを更新する。SSH 先への転送や設定変更は行わない。
 use anyhow::{Context, Result, ensure};
 use semver::Version;
 use serde::Deserialize;
@@ -10,10 +10,10 @@ use std::{
     process::Command,
 };
 
-const LATEST: &str = "https://api.github.com/repos/sugtog/ql/releases/latest";
-const DOWNLOAD: &str = "https://github.com/sugtog/ql/releases/download";
+const LATEST: &str = "https://api.github.com/repos/sugtog/viloka/releases/latest";
+const DOWNLOAD: &str = "https://github.com/sugtog/viloka/releases/download";
 const UNSUPPORTED: &str = "この環境に対応する配布版がありません";
-const UNMANAGED: &str = "install.sh で導入した ql だけを更新できます";
+const UNMANAGED: &str = "install.sh で導入した Viloka だけを更新できます";
 
 #[derive(Deserialize)]
 struct Release {
@@ -45,7 +45,7 @@ impl Release {
     }
 
     fn asset(&self, version: &Version) -> Result<&Asset> {
-        let name = format!("ql-{version}-{}.tar.gz", platform()?);
+        let name = format!("viloka-{version}-{}.tar.gz", platform()?);
         self.assets
             .iter()
             .find(|a| a.name == name)
@@ -106,7 +106,7 @@ fn curl() -> Command {
         "--retry",
         "2",
         "--user-agent",
-        concat!("ql/", env!("CARGO_PKG_VERSION")),
+        concat!("viloka/", env!("CARGO_PKG_VERSION")),
     ]);
     c
 }
@@ -137,7 +137,7 @@ fn checksum(tool: &str, args: &[&str], file: &Path) -> Result<String> {
 
 fn record_for(file: &Path) -> Result<String> {
     // install.sh と同じ導入記録。手動で置き換えた同名コマンドは上書きしない。
-    Ok(format!("ql-v1 {}\n", checksum("cksum", &[], file)?))
+    Ok(format!("viloka-v1 {}\n", checksum("cksum", &[], file)?))
 }
 
 fn fetch(asset: &Asset, version: &Version, dir: &Path) -> Result<()> {
@@ -167,11 +167,11 @@ fn fetch(asset: &Asset, version: &Version, dir: &Path) -> Result<()> {
         "ダウンロードしたファイルが公開された配布物と一致しません"
     );
     let name = asset.name.trim_end_matches(".tar.gz");
-    let new = dir.join("ql");
+    let new = dir.join("vl");
     let status = Command::new("tar")
         .arg("-xzOf")
         .arg(&archive)
-        .arg(format!("{name}/bin/ql"))
+        .arg(format!("{name}/bin/vl"))
         .stdout(File::create(&new)?)
         .status()
         .context("tar")?;
@@ -180,10 +180,10 @@ fn fetch(asset: &Asset, version: &Version, dir: &Path) -> Result<()> {
     let check = Command::new(new)
         .arg("--version")
         .output()
-        .context("新しい ql の起動またはバージョン確認に失敗しました")?;
+        .context("新しい Viloka の起動またはバージョン確認に失敗しました")?;
     ensure!(
-        check.status.success() && check.stdout == format!("ql {version}\n").as_bytes(),
-        "新しい ql の起動またはバージョン確認に失敗しました"
+        check.status.success() && check.stdout == format!("Viloka {version}\n").as_bytes(),
+        "新しい Viloka の起動またはバージョン確認に失敗しました"
     );
     Ok(())
 }
@@ -191,8 +191,11 @@ fn fetch(asset: &Asset, version: &Version, dir: &Path) -> Result<()> {
 fn install(asset: &Asset, version: &Version) -> Result<()> {
     let exe = std::env::current_exe()?;
     let bin = exe.parent().context(UNMANAGED)?;
-    ensure!(exe.ends_with("bin/ql"), UNMANAGED);
-    let share = bin.parent().context(UNMANAGED)?.join("share/ql");
+    ensure!(
+        exe.ends_with("bin/vl") && exe.symlink_metadata()?.is_file(),
+        UNMANAGED
+    );
+    let share = bin.parent().context(UNMANAGED)?.join("share/viloka");
     let record = share.join("install.cksum");
     ensure!(
         record.symlink_metadata().is_ok_and(|m| m.is_file()),
@@ -208,14 +211,17 @@ fn install(asset: &Asset, version: &Version) -> Result<()> {
     let original = fs::read_to_string(&record)?;
     ensure!(record_for(&exe)? == original, UNMANAGED);
     let stage = tempfile::Builder::new()
-        .prefix(".ql-update-")
+        .prefix(".viloka-update-")
         .tempdir_in(bin)?;
     fetch(asset, version, stage.path())?;
-    let new = stage.path().join("ql");
+    let new = stage.path().join("vl");
     let mut receipt = tempfile::NamedTempFile::new_in(&share)?;
     receipt.write_all(record_for(&new)?.as_bytes())?;
     ensure!(
-        record_for(&exe)? == original && fs::read_to_string(&record)? == original,
+        exe.symlink_metadata()?.is_file()
+            && record.symlink_metadata()?.is_file()
+            && record_for(&exe)? == original
+            && fs::read_to_string(&record)? == original,
         "更新中に導入先のファイルが変更されました"
     );
     let backup = stage.path().join("previous");
@@ -229,26 +235,26 @@ fn install(asset: &Asset, version: &Version) -> Result<()> {
 }
 
 pub fn run(dry_run: bool) -> Result<()> {
-    let en = ql::config::Config::load().is_ok_and(|c| c.language == "en");
+    let en = viloka::config::Config::load().is_ok_and(|c| c.language == "en");
     let current = Version::parse(env!("CARGO_PKG_VERSION"))?;
     let release = latest().context("GitHub の正式版を確認できません")?;
     let version = release.version()?;
     if version <= current {
         if en {
-            println!("ql {current} is up to date.");
+            println!("Viloka {current} is up to date.");
         } else {
-            println!("ql {current} は更新不要です。");
+            println!("Viloka {current} は更新不要です。");
         }
         return Ok(());
     }
     let asset = release.asset(&version)?;
-    println!("ql {current} → {version}");
+    println!("Viloka {current} → {version}");
     if !dry_run {
         install(asset, &version)?;
         if en {
-            println!("Updated to ql {version}.");
+            println!("Updated to Viloka {version}.");
         } else {
-            println!("ql {version} に更新しました。");
+            println!("Viloka {version} に更新しました。");
         }
     }
     Ok(())
@@ -281,5 +287,31 @@ mod tests {
             r.tag_name = tag.into();
             assert!(r.version().is_err());
         }
+    }
+
+    #[test]
+    fn selects_only_the_viloka_archive() {
+        let version = Version::new(1, 2, 0);
+        let Ok(target) = platform() else { return };
+        let mut release = Release {
+            tag_name: format!("v{version}"),
+            draft: false,
+            prerelease: false,
+            assets: vec![Asset {
+                name: format!("other-{version}-{target}.tar.gz"),
+                size: 1,
+                digest: None,
+            }],
+        };
+        assert!(release.asset(&version).is_err());
+        release.assets.push(Asset {
+            name: format!("viloka-{version}-{target}.tar.gz"),
+            size: 1,
+            digest: None,
+        });
+        assert_eq!(
+            release.asset(&version).unwrap().name,
+            release.assets[1].name
+        );
     }
 }

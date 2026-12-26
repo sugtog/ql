@@ -95,7 +95,7 @@ fn candidates(
 
 fn load() -> Result<Api> {
     let path = |name| std::env::var_os(name).map(PathBuf::from);
-    let explicit = path("QL_ECCODES_LIB");
+    let explicit = path("VILOKA_ECCODES_LIB");
     let only = explicit.is_some();
     let mut errors = vec![];
     for path in candidates(explicit, path("CONDA_PREFIX"), path("HOME")) {
@@ -108,7 +108,7 @@ fn load() -> Result<Api> {
         }
     }
     bail!(
-        "ecCodes を読み込めません。QL_ECCODES_LIB でライブラリを指定できます。{}",
+        "ecCodes を読み込めません。VILOKA_ECCODES_LIB でライブラリを指定できます。{}",
         errors.join("\n")
     )
 }

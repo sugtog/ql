@@ -143,7 +143,7 @@ impl Ahead {
                     let job = session.clone();
                     let (tx, rx) = bounded(1);
                     if std::thread::Builder::new()
-                        .name("ql-header".into())
+                        .name("viloka-header".into())
                         .spawn(move || {
                             crate::runtime::interactive(false);
                             let _ = tx.send(job.layout(job.transfer(id, time), field, time));
@@ -170,7 +170,7 @@ impl Ahead {
             let (tx, rx) = bounded(1);
             let job = session.clone();
             let Ok(_) = std::thread::Builder::new()
-                .name("ql-prepare".into())
+                .name("viloka-prepare".into())
                 .spawn(move || {
                     crate::runtime::interactive(false);
                     if job.generation() == id {

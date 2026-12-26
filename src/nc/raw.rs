@@ -60,7 +60,7 @@ api! {
 }
 
 fn load() -> Result<Api> {
-    let names = if let Some(path) = std::env::var_os("QL_NETCDF_LIB") {
+    let names = if let Some(path) = std::env::var_os("VILOKA_NETCDF_LIB") {
         vec![PathBuf::from(path)]
     } else if cfg!(target_os = "macos") {
         vec![
@@ -88,7 +88,7 @@ fn load() -> Result<Api> {
         }
     }
     bail!(
-        "netCDF-C を読み込めません。QL_NETCDF_LIB でライブラリを指定できます。{}",
+        "netCDF-C を読み込めません。VILOKA_NETCDF_LIB でライブラリを指定できます。{}",
         errors.join("\n")
     )
 }
@@ -410,7 +410,7 @@ impl Handle {
             ensure!(i < d.len && k <= d.len - i, "{} の位置が範囲外です", d.name);
             n = n.checked_mul(k).context("配列が大きすぎます")?;
         }
-        // 各チャンクを1面で読み切れる場合は、ql 側が既にその面を保持する。
+        // 各チャンクを1面で読み切れる場合は、Viloka 側が既にその面を保持する。
         // 複数時刻・層を含むチャンクには HDF5 の既定キャッシュを残す。
         if n >= 16_384 && rank >= 2 {
             self.tune_cache(group, var, |chunks| {

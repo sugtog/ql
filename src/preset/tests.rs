@@ -27,7 +27,7 @@ fn reopen_era5_subset_at_the_same_time_and_pressure() -> Result<()> {
 }
 
 #[test]
-fn v6_restores_analysis_and_its_color_scope_before_resampling() -> Result<()> {
+fn analysis_restores_its_color_scope_before_resampling() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let mut engine = crate::engine::Engine::open(&["tests/data/temp_6h.nc".into()], false, None)?;
     let original = engine.info.clone();
@@ -37,42 +37,14 @@ fn v6_restores_analysis_and_its_color_scope_before_resampling() -> Result<()> {
         ..Default::default()
     };
     let frame = engine.frame(&view, &mut |_, _| Ok(()))?;
-    let (series, metadata) = inputs(&original, &view)?;
-    let mut old = View5Or6::capture(view.clone(), view.analysis);
-    let layer = &frame.layers[0];
-    old.restored_scale = Some(std::sync::Arc::new(RestoredScale {
-        // v6 の実行ファイルでこの図を保存し、再読込して得たキー。
-        scope: 8_278_193_695_132_297_945,
-        layers: vec![LayerScale {
-            colors: [layer.color_min.unwrap(), layer.color_max.unwrap()],
-            trimmed: layer.trimmed,
-            observed: Some([layer.min, layer.max]),
-        }],
-        aggregate: false,
-        wind: None,
-    }));
-    let record = Preset {
-        revision: original.revision,
-        series,
-        metadata,
-        view: old,
-        position: position(&view, &engine.info.fields[view.var])?,
-        legends: legends(&engine.info, &frame)?,
-    };
-    let data = bincode::serialize(&record)?;
-    let bytes = [V6.as_slice(), &hash(&data).to_le_bytes(), &data].concat();
-    let path = temp.path().join("gradient.qlv");
-    fs::write(&path, &bytes)?;
+    save(temp.path(), "gradient", &original, &engine.info, &frame)?;
     let (mut restored, info) = load(temp.path(), "gradient", &original)?;
-    assert_eq!(restored.resample, None);
-    assert_eq!(restored.resample_input, None);
     assert_eq!(restored.analysis, view.analysis);
-    assert!(restored_scope(&restored)?.is_some());
+    assert!(restored_scope(&restored)?);
     let next = engine.frame(&restored, &mut |_, _| Ok(()))?;
     verify(temp.path(), "gradient", &info, &next)?;
     restored.analysis = crate::analysis::Analysis::None;
-    assert!(restored_scope(&restored)?.is_none());
-    assert_eq!(fs::read(path)?, bytes);
+    assert!(!restored_scope(&restored)?);
     Ok(())
 }
 
@@ -104,15 +76,15 @@ fn resampled_period_and_color_scope_round_trip() -> Result<()> {
         info.fields[0].times[restored.t],
         original.fields[0].times[6]
     );
-    assert!(restored_scope(&restored)?.is_some());
+    assert!(restored_scope(&restored)?);
     let next = engine.frame(&restored, &mut |_, _| Ok(()))?;
     verify(temp.path(), "half-day", &info, &next)?;
     assert_eq!(next.layers[0].values, frame.layers[0].values);
     restored.resample_input = None;
-    assert!(restored_scope(&restored)?.is_none());
+    assert!(!restored_scope(&restored)?);
     restored.resample_input = view.resample_input;
     restored.resample.as_mut().unwrap().method = Method::Sum;
-    assert!(restored_scope(&restored)?.is_none());
+    assert!(!restored_scope(&restored)?);
     Ok(())
 }
 
@@ -175,7 +147,7 @@ fn sample() -> (Description, Description, Frame) {
 }
 
 #[test]
-fn contour_style_defaults_and_v3_views_migrate() -> Result<()> {
+fn contour_and_grid_widths_are_validated() -> Result<()> {
     assert_eq!(ContourStyle::default().width, 0.85);
     assert_eq!(ContourStyle::default().color, [0; 3]);
     assert!(ContourStyle::default().labels);
@@ -183,37 +155,10 @@ fn contour_style_defaults_and_v3_views_migrate() -> Result<()> {
     assert!(!ContourStyle::WIDTH.contains(&0.1));
 
     let temp = tempfile::tempdir()?;
-    let dir = temp.path();
     let (original, info, mut frame) = sample();
-    frame.view.vectors.spacing = 55.;
-    let (series, metadata) = inputs(&original, &frame.view)?;
-    let record = Preset {
-        revision: original.revision,
-        series,
-        metadata,
-        view: OldView::capture(frame.view.clone(), (), (), (false, false)),
-        position: position(&frame.view, &info.fields[frame.view.var])?,
-        legends: legends(&info, &frame)?,
-    };
-    let data = bincode::serialize(&record)?;
-    let mut bytes = Vec::with_capacity(HEADER + data.len());
-    bytes.extend_from_slice(V3);
-    bytes.extend_from_slice(&hash(&data).to_le_bytes());
-    bytes.extend_from_slice(&data);
-    fs::write(dir.join("legacy.qlv"), bytes)?;
-
-    let (mut restored, _) = load(dir, "legacy", &original)?;
-    let bounds = restored.restored_scale.take().unwrap();
-    assert!(bounds.aggregate);
-    assert_eq!(bounds.layers[0].colors, [-4.8, 2.1]);
-    assert_eq!(bounds.layers[0].observed, Some([-4.8, 2.1]));
-    assert!(!bounds.layers[0].trimmed);
-    assert_eq!(restored, frame.view);
-    assert_eq!(restored.contours, ContourStyle::default());
-
     frame.view.contours.width = 0.1;
     assert_eq!(
-        save(dir, "invalid", &original, &info, &frame)
+        save(temp.path(), "invalid", &original, &info, &frame)
             .unwrap_err()
             .to_string(),
         INVALID
@@ -221,106 +166,11 @@ fn contour_style_defaults_and_v3_views_migrate() -> Result<()> {
     frame.view.contours.width = ContourStyle::default().width;
     frame.view.grid.width = 0.1;
     assert_eq!(
-        save(dir, "invalid-grid", &original, &info, &frame)
+        save(temp.path(), "invalid-grid", &original, &info, &frame)
             .unwrap_err()
             .to_string(),
         INVALID
     );
-    Ok(())
-}
-
-#[test]
-fn v4_views_migrate_to_the_default_grid_style() -> Result<()> {
-    let temp = tempfile::tempdir()?;
-    // 主変数は24時刻、重ね描きの共通部分は4時刻。旧版では後者を全量集計した。
-    let (mut original, _, mut frame) = sample();
-    original.fields[0].times = (1..=24)
-        .map(|d| Stamp::parse(&format!("2025-01-{d}"), Default::default()).unwrap())
-        .collect::<Vec<_>>()
-        .into();
-    frame.view.time_limits = None;
-    frame.view.axes = [Axis::Lon, Axis::Lat];
-    frame.view.picks = Default::default();
-    let info = aligned(&original, &frame.view)?;
-    assert_eq!(info.fields[0].nt(), 4);
-    let (series, metadata) = inputs(&original, &frame.view)?;
-    let record = Preset {
-        revision: original.revision,
-        series,
-        metadata,
-        view: View4 {
-            base: OldView::capture(frame.view.clone(), (), (), (false, false)),
-            contours: frame.view.contours,
-        },
-        position: position(&frame.view, &info.fields[frame.view.var])?,
-        legends: legends(&info, &frame)?,
-    };
-    let data = bincode::serialize(&record)?;
-    let mut bytes = Vec::with_capacity(HEADER + data.len());
-    bytes.extend_from_slice(V4);
-    bytes.extend_from_slice(&hash(&data).to_le_bytes());
-    bytes.extend_from_slice(&data);
-    fs::write(temp.path().join("legacy-v4.qlv"), bytes)?;
-
-    let (restored, _) = load(temp.path(), "legacy-v4", &original)?;
-    assert_eq!(restored.contours, frame.view.contours);
-    assert_eq!(restored.grid, crate::view::GridStyle::default());
-    let mut current = frame.clone();
-    current.view = restored;
-    current.layers[0].sampled = true;
-    current.layers[0].max = 1.;
-    apply_scale(&mut current)?;
-    assert!(!current.layers[0].sampled);
-    assert_eq!(current.layers[0].max, frame.layers[0].max);
-    verify(temp.path(), "legacy-v4", &info, &current)?;
-    Ok(())
-}
-
-#[test]
-fn v5_preserves_saved_color_scope_after_removing_weight_switches() -> Result<()> {
-    let temp = tempfile::tempdir()?;
-    let (original, info, mut frame) = sample();
-    frame.view.grid.enabled = true;
-    frame.view.land = crate::view::Land::Color([4, 25, 79]);
-    frame.view.vertical_factor = 2.;
-    frame.view.range_at = Some(1);
-    let layer = &mut frame.layers[0];
-    layer.sampled = true;
-    layer.color_min = Some(-17.9);
-    layer.color_max = Some(17.6);
-    layer.values = vec![-4.8, 0., 2.1].into();
-    let (series, metadata) = inputs(&original, &frame.view)?;
-    let mut old = View5Or6::capture(frame.view.clone(), (true, true));
-    // この標本を両スイッチ有効で v5 に保存したときの実測値。現在のキーから生成しない。
-    old.restored_scale = Some(std::sync::Arc::new(RestoredScale {
-        scope: 3_161_968_068_622_800_826,
-        layers: vec![LayerScale {
-            colors: [-17.9, 17.6],
-            trimmed: false,
-            observed: Some([-4.8, 2.1]),
-        }],
-        aggregate: false,
-        wind: None,
-    }));
-    let record = Preset {
-        revision: original.revision,
-        series,
-        metadata,
-        view: old,
-        position: position(&frame.view, &info.fields[0])?,
-        legends: legends(&info, &frame)?,
-    };
-    let data = bincode::serialize(&record)?;
-    let bytes = [V5.as_slice(), &hash(&data).to_le_bytes(), &data].concat();
-    let path = temp.path().join("v5.qlv");
-    fs::write(&path, &bytes)?;
-    let (restored, info) = load(temp.path(), "v5", &original)?;
-    assert_eq!(restored.analysis, crate::analysis::Analysis::None);
-    assert!(restored_scope(&restored)?.is_some());
-    frame.view = restored;
-    apply_scale(&mut frame)?;
-    verify(temp.path(), "v5", &info, &frame)?;
-    assert_eq!(fs::read(path)?, bytes);
     Ok(())
 }
 
@@ -330,7 +180,7 @@ fn section_restores_real_coordinates_and_automatic_intervals() -> Result<()> {
     let dir = temp.path();
     let (original, info, mut frame) = sample();
     save(dir, "1月の偏差", &original, &info, &frame)?;
-    let saved = read(dir, "1月の偏差", &info)?;
+    let saved = read(dir, "1月の偏差")?;
     assert_eq!(saved.position.time, Some(original.fields[0].times[3]));
     assert_eq!(saved.position.level, Some(850.));
     assert_eq!(saved.position.picks[1], Some([-10., 0.]));
@@ -375,7 +225,7 @@ fn rain_map_and_missing_contours_without_time_or_z() -> Result<()> {
         },
     ];
     save(dir, "rain", &info, &info, &frame)?;
-    let saved = read(dir, "rain", &info)?;
+    let saved = read(dir, "rain")?;
     assert_eq!(saved.position.time, None);
     assert_eq!(saved.position.level, None);
     assert_eq!(
@@ -423,18 +273,22 @@ fn list_named_views_and_protect_existing_files() -> Result<()> {
     );
     assert!(load(dir, "b", &original)?.0.smooth);
     save(dir, "a", &original, &info, &frame)?;
-    std::os::unix::fs::symlink(dir.join("a.qlv"), dir.join("other.qlv"))?;
+    std::os::unix::fs::symlink(dir.join("a.vlv"), dir.join("other.vlv"))?;
     assert!(load(dir, "other", &original).is_err());
     assert_eq!(names(dir)?, ["a", "b"]);
-    let mut bytes = fs::read(dir.join("a.qlv"))?;
+    let mut bytes = fs::read(dir.join("a.vlv"))?;
+    bytes[0] ^= 1;
+    fs::write(dir.join("a.vlv"), &bytes)?;
+    assert_eq!(load(dir, "a", &original).unwrap_err().to_string(), INVALID);
+    bytes[0] ^= 1;
     *bytes.last_mut().unwrap() ^= 1;
-    fs::write(dir.join("a.qlv"), bytes)?;
+    fs::write(dir.join("a.vlv"), bytes)?;
     assert!(load(dir, "a", &original).is_err());
     Ok(())
 }
 
 #[test]
-fn v4_restores_series_zoom_filters_and_display_settings() -> Result<()> {
+fn restores_series_zoom_filters_and_display_settings() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let dir = temp.path();
     let mut engine = crate::engine::Engine::open(&["tests/data/temp_6h.nc".into()], false, None)?;
@@ -464,7 +318,7 @@ fn v4_restores_series_zoom_filters_and_display_settings() -> Result<()> {
     };
     let frame = engine.frame(&view, &mut |_, _| Ok(()))?;
     save(dir, "series", &original, &engine.info, &frame)?;
-    assert!(fs::read(dir.join("series.qlv"))?.starts_with(MAGIC));
+    assert!(fs::read(dir.join("series.vlv"))?.starts_with(MAGIC));
     let (restored, info) = load(dir, "series", &original)?;
     assert_eq!(
         View {
@@ -480,64 +334,7 @@ fn v4_restores_series_zoom_filters_and_display_settings() -> Result<()> {
 }
 
 #[test]
-fn v1_preserves_units_contours_and_stats_without_rewriting() -> Result<()> {
-    let temp = tempfile::tempdir()?;
-    let dir = temp.path();
-    let (mut original, _, mut frame) = sample();
-    original.fields[0].units = "°C".into();
-    original.fields[1].units = "kg kg**-1".into();
-    // 同じ sample() の気温偏差、手動階級の比湿、気温に比湿を重ねた図を 0.1.0 で保存。
-    let humidity = include_bytes!("v1/humidity.qlv");
-    fs::write(dir.join("q.qlv"), humidity)?;
-    fs::write(dir.join("t.qlv"), include_bytes!("v1/temperature.qlv"))?;
-    fs::write(dir.join("tq.qlv"), include_bytes!("v1/overlay.qlv"))?;
-    let (q, info) = load(dir, "q", &original)?;
-    assert_eq!(q.transform.unit.as_deref(), Some("native"));
-    assert_eq!(q.levels, Some([0., 0.005, 0.001]));
-    assert_eq!(
-        read(dir, "q", &info)?.legends[0].scale.extend,
-        [false, true]
-    );
-    let mut q_frame = Frame {
-        view: q,
-        layers: vec![Layer {
-            var: 1,
-            min: 0.,
-            max: 0.02,
-            ..Default::default()
-        }],
-        ..Default::default()
-    };
-    crate::units::apply(&info.fields, &mut q_frame)?;
-    verify(dir, "q", &info, &q_frame)?;
-    q_frame.layers[0].max = 0.021;
-    assert_eq!(
-        verify(dir, "q", &info, &q_frame).unwrap_err().to_string(),
-        SCALE
-    );
-    let (t, info) = load(dir, "t", &original)?;
-    assert_eq!(crate::units::unit(&info.fields[0], &t, 0), "K");
-    frame.view = t;
-    verify(dir, "t", &info, &frame)?;
-    let (tq, info) = load(dir, "tq", &original)?;
-    assert_eq!(crate::units::unit(&info.fields[1], &tq, 1), "kg kg⁻¹");
-    assert_eq!(fs::read(dir.join("q.qlv"))?, humidity);
-    // 検査値が正しくても、保存時の配色を再現できなければ開かない。
-    let mut other = *humidity;
-    let i = other.windows(6).position(|s| s == b"kochi.").unwrap();
-    other[i] = b'x';
-    let checksum = hash(&other[HEADER..]);
-    other[4..HEADER].copy_from_slice(&checksum.to_le_bytes());
-    fs::write(dir.join("other.qlv"), other)?;
-    assert_eq!(
-        load(dir, "other", &original).unwrap_err().to_string(),
-        SCALE
-    );
-    Ok(())
-}
-
-#[test]
-fn manual_zero_band_is_not_a_legacy_auto_scale() -> Result<()> {
+fn manual_zero_band_keeps_requested_levels() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let (original, info, mut frame) = sample();
     frame.layers[0].min = -17.9;
@@ -552,33 +349,23 @@ fn manual_zero_band_is_not_a_legacy_auto_scale() -> Result<()> {
 }
 
 #[test]
-fn saved_seven_band_anomaly_keeps_its_original_levels() -> Result<()> {
-    let temp = tempfile::tempdir()?;
-    let (original, info, mut frame) = sample();
+fn automatic_and_trimmed_anomalies_keep_their_levels() -> Result<()> {
+    let (original, _, mut frame) = sample();
     frame.layers[0].min = -17.9;
     frame.layers[0].max = 17.6;
-    let levels = |f: &Frame| render::scale(f, &info.fields, 0).map(|s| s.levels);
-    assert_eq!(levels(&frame)?.len(), 12);
-    // 以前の自動階級を使った図を保存し、現在の設定で開き直す。
-    let mut saved = Preset {
-        revision: original.revision,
-        series: vec![],
-        metadata: 0,
-        view: frame.view.clone(),
-        position: position(&frame.view, &info.fields[0])?,
-        legends: legends(&info, &frame)?,
-    };
-    saved.remember_scale(true, None)?;
-    frame.view = saved.view;
-    let old = [-20., -15., -10., -5., 5., 10., 15., 20.];
-    assert_eq!(levels(&frame)?, old);
-    save(temp.path(), "legacy", &original, &info, &frame)?;
-    (frame.view, _) = load(temp.path(), "legacy", &original)?;
-    apply_scale(&mut frame)?;
-    verify(temp.path(), "legacy", &info, &frame)?;
-    assert_eq!(levels(&frame)?, old);
-    frame.view.restored_scale = None;
-    assert_eq!(levels(&frame)?.len(), 12);
+    let standard = render::scale(&frame, &original.fields, 0)?;
+    assert_eq!(
+        standard.ticks,
+        [
+            -18., -15., -12., -9., -6., -3., 0., 3., 6., 9., 12., 15., 18.
+        ]
+    );
+    frame.layers[0].trimmed = true;
+    let trimmed = render::scale(&frame, &original.fields, 0)?;
+    assert_eq!(trimmed.ticks.len(), 17);
+    assert_eq!(trimmed.ticks.first(), Some(&-20.));
+    assert_eq!(trimmed.ticks.last(), Some(&20.));
+    assert!(trimmed.ticks.contains(&0.) && !trimmed.levels.contains(&0.));
     Ok(())
 }
 

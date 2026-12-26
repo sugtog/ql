@@ -14,7 +14,7 @@ for key, target in {
     "mac": "aarch64-apple-darwin",
     "linux": "x86_64-unknown-linux-gnu",
 }.items():
-    with (dist / f"ql-{version}-{target}.tar.gz").open("rb") as archive:
+    with (dist / f"viloka-{version}-{target}.tar.gz").open("rb") as archive:
         digest = hashlib.file_digest(archive, "sha256").hexdigest()
     script = script.replace(f"@{key}@", digest)
 (dist / "get.sh").write_text(script)

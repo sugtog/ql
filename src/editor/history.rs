@@ -16,41 +16,9 @@ struct Entry {
     base: usize,
 }
 
-// 以前の履歴は読み返せるようにし、新しい案内と Tab 候補には出さない。
-fn current_command(line: &str) -> &str {
-    let line = line.trim();
-    if line == "m" {
-        return "menu";
-    }
-    let Some(arg) = line
-        .strip_prefix("m ")
-        .or_else(|| line.strip_prefix("menu "))
-    else {
-        return line;
-    };
-    match arg.trim() {
-        "fill" => "style contourf",
-        "mesh" => "style pcolormesh",
-        "lines" => "style contour",
-        "auto" => "range auto",
-        "rescale" => "range region",
-        "levels" => "range levels",
-        "point" => "ts point",
-        "area" => "ts area",
-        "here" => "ts here",
-        "coords" => "ts coords",
-        "png" => "save png",
-        "pdf" => "save pdf",
-        "h264" => "save h264",
-        "h265" => "save h265",
-        "gif" => "save gif",
-        word => word,
-    }
-}
-
 impl Entry {
     fn at(&self, base: usize) -> String {
-        let mut line = current_command(&self.line).to_owned();
+        let mut line = self.line.clone();
         let end = line.len();
         renumber(&mut line, end, self.base, base);
         line

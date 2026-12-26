@@ -81,7 +81,7 @@ fn weighted_sum(samples: &[Plane], weights: &[f64], n: usize) -> Option<Plane> {
         }
         rayon::ThreadPoolBuilder::new()
             .num_threads(threads)
-            .thread_name(|i| format!("ql-sum-{i}"))
+            .thread_name(|i| format!("viloka-sum-{i}"))
             .start_handler(|_| crate::runtime::interactive(false))
             .build()
             .ok()

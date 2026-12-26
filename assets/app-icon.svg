@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100" role="img" aria-labelledby="title">
+  <title id="title">Viloka</title>
+  <rect id="background" width="100" height="100" fill="#102649"/>
+  <g id="viloka" transform="translate(9.26 13.19) scale(0.789)">
+    <path id="bird-body" fill="#FFF9EE" d="M3 29.4Q8.39 26.23 14 25.88Q18.6 19 25.5 19C34.9284 19 40.9608 25.86 42.96 33L48 51L68.5 70L66 75C62.2 82.6 57.7 86 50 86C42.3 86 37.8 82.6 34 75L15.5 38Q12.05 31.1 3 29.4Z"/>
+    <path id="bird-wing" fill="#3ABEFF" d="M48 51C56 26.5 72.5 12 97.5 12L68.5 70C57.02 71.46 50.926 61.45 48 51Z"/>
+  </g>
+</svg>

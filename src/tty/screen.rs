@@ -192,7 +192,7 @@ impl Screen {
         }
         queue!(&mut buf, Clear(ClearType::FromCursorDown))?;
         if let Some(cmd) = &prompt.accepted {
-            write!(buf, "ql> {}\r\n", clean(cmd))?;
+            write!(buf, "vl> {}\r\n", clean(cmd))?;
         }
         if let Some(output) = &prompt.shell_output {
             for line in output.lines() {
@@ -273,7 +273,7 @@ impl Screen {
                 clip(&format!("{mark}{}", clean(&prompt.note)), width)
             )?;
         }
-        let prefix = if width >= 6 { "ql> " } else { "" };
+        let prefix = if width >= 6 { "vl> " } else { "" };
         let (line, col) = visible_line(&prompt.line, prompt.cursor, width - prefix.len());
         write!(buf, "{}{prefix}{}{line}", Attribute::Bold, Attribute::Reset)?;
         queue!(&mut buf, MoveToColumn((prefix.len() + col) as u16))?;

@@ -245,7 +245,7 @@ mod tests {
     #[test]
     fn command_font_is_confined_to_input() -> Result<()> {
         let f = Fonts::new()?.command();
-        let runs = f.runs("ql> lev 850 あ", &[]);
+        let runs = f.runs("vl> lev 850 あ", &[]);
         assert!(std::ptr::eq(runs[0].0, &f.faces.command.cairo));
         assert!(std::ptr::eq(runs[1].0, &f.faces.jp.cairo));
         let printed = f.for_output(Output::Still);
@@ -263,7 +263,7 @@ mod tests {
         let jp = &fonts.faces.jp;
         assert_eq!(
             inter.ft.postscript_name().as_deref(),
-            Some("Inter-Regular-QL")
+            Some("Inter-Regular-Viloka")
         );
         assert_eq!(
             jp.ft.postscript_name().as_deref(),
@@ -360,8 +360,12 @@ mod tests {
             .downcast::<Vec<u8>>()
             .unwrap();
         let text = String::from_utf8_lossy(&bytes);
-        assert!(!text.contains("Inter-Regular-QL-Tabular"));
-        for ps in ["Inter-Regular-QL", "Inter-Italic-QL", "NotoSansJP-Regular"] {
+        assert!(!text.contains("Inter-Regular-Viloka-Tabular"));
+        for ps in [
+            "Inter-Regular-Viloka",
+            "Inter-Italic-Viloka",
+            "NotoSansJP-Regular",
+        ] {
             assert!(text.contains(ps), "missing embedded font {ps}");
         }
         Ok(())
@@ -387,7 +391,7 @@ mod tests {
             .downcast::<Vec<u8>>()
             .unwrap();
         let parts = String::from_utf8_lossy(&bytes);
-        assert!(parts.contains("Inter-Regular-QL") && parts.contains("NotoSansJP-Regular"));
+        assert!(parts.contains("Inter-Regular-Viloka") && parts.contains("NotoSansJP-Regular"));
         assert!(parts.matches("/FontFile2").count() >= 2);
         assert!(parts.matches("/ToUnicode").count() >= 2);
         assert!(!parts.contains("/Subtype /Image"));

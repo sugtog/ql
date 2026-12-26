@@ -15,7 +15,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 const VERSION: u32 = 1;
-const MAGIC: &[u8; 8] = b"QLNCHD01";
+const MAGIC: &[u8; 8] = b"VLNCHD01";
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 
 /// ファイル内容を特定するために使う、netCDF の物理ファイルの属性。

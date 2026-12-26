@@ -114,8 +114,8 @@ const MESSAGES: &[(&str, &str)] = &[
     ("配布物をダウンロードできません", "Could not download the release"),
     ("ダウンロードしたファイルが公開された配布物と一致しません", "The download does not match the published release"),
     ("配布物を展開できません", "Could not unpack the release"),
-    ("新しい ql の起動またはバージョン確認に失敗しました", "Could not run the new ql or verify its version"),
-    ("install.sh で導入した ql だけを更新できます", "Only a copy installed by install.sh can be updated"),
+    ("新しい Viloka の起動またはバージョン確認に失敗しました", "Could not run the new Viloka or verify its version"),
+    ("install.sh で導入した Viloka だけを更新できます", "Only a copy installed by install.sh can be updated"),
     ("ほかの更新が実行中です", "Another update is in progress"),
     ("更新中に導入先のファイルが変更されました", "The installed file changed during the update"),
     ("周期は時間間隔の2倍より長くしてください", "Use periods longer than twice the time step"),
@@ -245,8 +245,8 @@ const MESSAGES: &[(&str, &str)] = &[
     ("対称な色範囲を設定できません", "Cannot set a symmetric color range"),
 
     // ファイルおよび登録データの読み込み
-    ("ql PATH...、ql -d [VAR,...] DATASET または ql -g era5 [VAR,...] [PERIOD]", "ql PATH..., ql -d [VAR,...] DATASET or ql -g era5 [VAR,...] [PERIOD]"),
-    ("不明なオプション {}。パスの先頭が - のときは -- を付けてください。ql PATH...、ql -d [VAR,...] DATASET または ql -g era5 [VAR,...] [PERIOD]", "Unknown option {}. Use -- before paths starting with a hyphen. Try ql PATH..., ql -d [VAR,...] DATASET or ql -g era5 [VAR,...] [PERIOD]"),
+    ("vl PATH...、vl -d [VAR,...] DATASET または vl -g era5 [VAR,...] [PERIOD]", "vl PATH..., vl -d [VAR,...] DATASET or vl -g era5 [VAR,...] [PERIOD]"),
+    ("不明なオプション {}。パスの先頭が - のときは -- を付けてください。vl PATH...、vl -d [VAR,...] DATASET または vl -g era5 [VAR,...] [PERIOD]", "Unknown option {}. Use -- before paths starting with a hyphen. Try vl PATH..., vl -d [VAR,...] DATASET or vl -g era5 [VAR,...] [PERIOD]"),
     ("変数指定を確認してください。{}", "Check the variable selection {}"),
     ("閉じていない波括弧です。{}", "Unclosed brace in {}"),
     ("波括弧の入れ子は指定できません。{}", "Nested braces are unsupported in {}"),
@@ -334,7 +334,7 @@ const MESSAGES: &[(&str, &str)] = &[
     ("時刻が範囲外です", "Time out of range"),
 
     // GRIB
-    ("ecCodes を読み込めません。QL_ECCODES_LIB でライブラリを指定できます。{}", "Cannot load ecCodes. Set QL_ECCODES_LIB to the library path. {}"),
+    ("ecCodes を読み込めません。VILOKA_ECCODES_LIB でライブラリを指定できます。{}", "Cannot load ecCodes. Set VILOKA_ECCODES_LIB to the library path. {}"),
     ("GRIB メッセージがありません", "No GRIB messages found"),
     ("GRIB {} は未対応です。経度・緯度がそれぞれ1次元の直交格子が必要です", "Unsupported GRIB grid {}. Use a rectilinear grid with 1D longitude and latitude coordinates."),
     ("GRIB scanningMode={} は未対応です", "Unsupported GRIB scanningMode={}"),
@@ -452,7 +452,7 @@ const MESSAGES: &[(&str, &str)] = &[
     ("動画を保存するには時間軸が必要です", "Saving an animation requires a time axis"),
     ("GIF の表示時間は1コマあたり0.01〜655.35秒で指定してください", "GIF frame duration must be between 0.01 and 655.35 seconds"),
     ("動画形式を選んでください", "Choose an animation format"),
-    ("FFmpeg を起動できません。PATH または QL_FFMPEG を確認してください", "Cannot start FFmpeg. Check PATH or QL_FFMPEG."),
+    ("FFmpeg を起動できません。PATH または VILOKA_FFMPEG を確認してください", "Cannot start FFmpeg. Check PATH or VILOKA_FFMPEG."),
     ("FFmpeg で {} を利用できません", "FFmpeg cannot use the {} encoder"),
     ("動画の長辺を確認してください", "Check the longer video dimension"),
     ("FFmpeg を起動できません", "Cannot start FFmpeg"),
@@ -469,10 +469,10 @@ const MESSAGES: &[(&str, &str)] = &[
     ("送信する面が大きすぎます", "The requested slice is too large to send"),
     ("接続が閉じました", "Connection closed"),
     ("切断中です", "Disconnected"),
-    ("相手側の ql の版、またはログイン時の標準出力を確認してください", "Check the remote ql version and any output printed at login"),
+    ("相手側の Viloka の版、またはログイン時の標準出力を確認してください", "Check the remote Viloka version and any output printed at login"),
     ("通信データの長さが不正です", "Invalid message length"),
     ("展開サイズが一致しません", "Unexpected decompressed size"),
-    ("接続先を指定するときは手元から ql を起動してください", "Start ql locally when specifying a remote host"),
+    ("接続先を指定するときは手元から Viloka を起動してください", "Start Viloka locally when specifying a remote host"),
     ("同じ接続先のパスを指定してください", "Use paths on the same remote host"),
 
     // 座標、netCDF、CF 属性
@@ -493,7 +493,7 @@ const MESSAGES: &[(&str, &str)] = &[
     ("{} の座標・境界・面積に欠測があります", "{} has missing coordinates, bounds or areas"),
     ("{} の境界 {} がありません", "{} is missing bounds {}"),
     ("{} の境界は各座標につき2値で指定してください", "{} requires two bounds per coordinate"),
-    ("netCDF-C を読み込めません。QL_NETCDF_LIB でライブラリを指定できます。{}", "Cannot load netCDF-C. Set QL_NETCDF_LIB to the library path. {}"),
+    ("netCDF-C を読み込めません。VILOKA_NETCDF_LIB でライブラリを指定できます。{}", "Cannot load netCDF-C. Set VILOKA_NETCDF_LIB to the library path. {}"),
     ("{} は通常のファイルではありません", "{} is not a regular file"),
     ("netCDF の読み取りが中断されました", "Reading netCDF data was interrupted"),
     ("{} が更新されました。開き直してください", "{} has changed. Reopen the file."),

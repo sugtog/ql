@@ -90,7 +90,7 @@ pub(crate) fn pool() {
     std::sync::LazyLock::force(&BULK);
     let available = thread::available_parallelism().map_or(1, usize::from);
     let mut pool = rayon::ThreadPoolBuilder::new()
-        .thread_name(|i| format!("ql-work-{i}"))
+        .thread_name(|i| format!("viloka-work-{i}"))
         .start_handler(|_| interactive(false));
     if std::env::var_os("RAYON_NUM_THREADS").is_none() {
         let count = performance_cores()

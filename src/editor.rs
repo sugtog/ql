@@ -7,7 +7,7 @@ mod history;
 use completion::Completion;
 pub use history::History;
 
-/// ql の区切りは引用・エスケープの外だけ。! で始まる末尾はシェルに委ねる。
+/// Viloka の区切りは引用・エスケープの外だけ。! で始まる末尾はシェルに委ねる。
 pub(crate) fn command_parts(line: &str) -> impl Iterator<Item = &str> {
     let mut rest = Some(line);
     std::iter::from_fn(move || {

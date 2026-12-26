@@ -149,7 +149,7 @@ static RECEIVED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::ne
 pub(crate) fn bytes_received() -> u64 {
     RECEIVED.load(std::sync::atomic::Ordering::Relaxed)
 }
-const MAGIC: &[u8; 8] = b"QL\x05.4\r\n\0";
+const MAGIC: &[u8; 8] = b"VL\x05.4\r\n\0";
 const SHUFFLED: u32 = 1 << 31;
 const LIMIT: usize = 384 * 1024 * 1024;
 // 格子値は f32 なので、4バイトごとに同じ桁を集めると、隣接点で共通の上位バイトが続く。
@@ -228,7 +228,7 @@ fn receive<T: DeserializeOwned>(input: &mut impl Read) -> Result<T> {
     input.read_exact(&mut header).context("接続が閉じました")?;
     ensure!(
         &header[..8] == MAGIC,
-        "相手側の ql の版、またはログイン時の標準出力を確認してください"
+        "相手側の Viloka の版、またはログイン時の標準出力を確認してください"
     );
     let len = u32::from_le_bytes(header[8..12].try_into().unwrap()) as usize;
     let code = u32::from_le_bytes(header[12..].try_into().unwrap());

@@ -77,7 +77,7 @@ fn arrow(key: &Key) -> bool {
     matches!(key, Key::Left | Key::Right | Key::Up | Key::Down)
 }
 
-/// QL_TRACE は診断用であり、全欠測面の Stats sentinel を利用者向けの
+/// VILOKA_TRACE は診断用であり、全欠測面の Stats sentinel を利用者向けの
 /// 数値範囲として出さない。通常の有限な範囲の表記は従来どおり保つ。
 fn trace_range(layer: &crate::view::Layer) -> String {
     if layer.min.is_finite() && layer.max.is_finite() {
@@ -179,7 +179,7 @@ impl App {
         start: Instant,
     ) -> Result<Self> {
         let painter = Painter::start();
-        let trace = std::env::var_os("QL_TRACE")
+        let trace = std::env::var_os("VILOKA_TRACE")
             .map(|s| {
                 std::fs::OpenOptions::new()
                     .create(true)
@@ -255,7 +255,7 @@ impl App {
     }
     fn headless(&mut self) -> Result<()> {
         let (_, wake_rx) = WAKE.get_or_init(|| crossbeam_channel::bounded(1));
-        let scale = if std::env::var("QL_HEADLESS_SCALE").as_deref() == Ok("2") {
+        let scale = if std::env::var("VILOKA_HEADLESS_SCALE").as_deref() == Ok("2") {
             2u32
         } else {
             1

@@ -38,7 +38,7 @@ def axis(ds, name, values, coord, units, standard_name, **attrs):
 
 
 def grid(ds, lon, lat, times, *, units=ORIGIN, calendar="standard", hpa=None):
-    ds.title = "Synthetic data for ql validation"
+    ds.title = "Synthetic data for Viloka validation"
     ds.Conventions = "CF-1.10"
     axis(ds, "time", times, "T", units, "time", calendar=calendar)
     if hpa is not None:

@@ -12,7 +12,7 @@ pub mod wind;
 
 use crate::{
     coast,
-    color::{self, Scale},
+    color::{self, AutoScale, Scale},
     model::Meta,
     text::{Fonts, Output},
     theme::{Color, Theme, theme},
@@ -251,7 +251,11 @@ pub fn scale(frame: &Frame, fields: &[Meta], id: usize) -> Result<Scale> {
         view,
         primary,
         [color_min, color_max],
-        crate::preset::auto_scale(view, layer)?,
+        if layer.trimmed {
+            AutoScale::Trimmed
+        } else {
+            AutoScale::Standard
+        },
     )?;
     if (layer.sampled || layer.color_min.is_some()) && !scale.cyclic && !scale.levels.is_empty() {
         let counts = if layer.sampled {

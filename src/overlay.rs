@@ -207,8 +207,8 @@ impl Paint<'_> {
         } else {
             25.
         };
-        mono.draw(cr, 19., y + baseline, "ql>", 16., 0.)?;
-        let x = 19. + mono.width(cr, "ql>", 16.) + 10.;
+        mono.draw(cr, 19., y + baseline, "vl>", 16., 0.)?;
+        let x = 19. + mono.width(cr, "vl>", 16.) + 10.;
         if let (Some(output), Some(page)) = (&p.shell_output, p.page) {
             return input.console([x, y], p, output, page, layout);
         }

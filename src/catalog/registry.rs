@@ -51,7 +51,7 @@ fn home(s: &str) -> Result<PathBuf> {
 }
 
 fn location() -> Result<PathBuf> {
-    if let Some(path) = env::var_os("QL_DATA_CONFIG") {
+    if let Some(path) = env::var_os("VILOKA_DATA_CONFIG") {
         return Ok(path.into());
     }
     Ok(config_dir()

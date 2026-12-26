@@ -325,7 +325,7 @@ fn conversion(m: &Meta, v: &View, id: usize) -> Result<Conversion> {
             transform.offset,
         )
     } else {
-        // 旧版で入力値のまま保存した副レイヤーにも自動換算を掛けない。
+        // native を選んだ場合は副レイヤーの単位も維持する。
         (transform.unit.as_deref().filter(|&u| u == "native"), 1., 0.)
     };
     ensure!(factor.is_finite() && offset.is_finite(), "{FINITE}");
