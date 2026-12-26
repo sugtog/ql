@@ -13,7 +13,7 @@
 端末で次の 1 行を実行します。**SSH で使う場合は、手元の PC とデータのある各サーバーで、それぞれ一度ずつ実行してください。**
 
 ```sh
-curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
+curl -fsSL https://github.com/sugtog/viloka/releases/download/v0.2.0/get.sh | sh
 ```
 
 インストーラーが OS と CPU の種類を自動判別します。Linux では glibc のバージョンも判別します。環境に合う配布版をダウンロードして `~/.local/bin/ql` にインストールし、ログインシェルの起動ファイルに検索パスの設定を追加します。管理者権限は不要です。
@@ -27,7 +27,7 @@ curl -fsSL https://github.com/sugtog/ql/releases/latest/download/get.sh | sh
 
 Cairo と FreeType は手元の PC とサーバーの両方に必要です。データを読み込む側には、netCDF 用に netCDF-C、GRIB 用に ecCodes を用意します。動画を保存する側には FFmpeg が必要です。Homebrew を利用している Mac では `brew install cairo freetype netcdf eccodes ffmpeg` でまとめてインストールできます。
 
-オフラインでインストールする場合は、[リリースページ](https://github.com/sugtog/ql/releases/latest)から環境に合うアーカイブをダウンロードし、インストール先のマシンに転送して展開します。展開したディレクトリで `./install.sh` を実行し、続けて `./install.sh --path` でシェルを設定します。
+オフラインでインストールする場合は、[リリースページ](https://github.com/sugtog/viloka/releases/tag/v0.2.0)から環境に合うアーカイブをダウンロードし、インストール先のマシンに転送して展開します。展開したディレクトリで `./install.sh` を実行し、続けて `./install.sh --path` でシェルを設定します。
 
 ソースからビルドする場合も同じインストーラーを使います。あらかじめ Rust、Cargo、C コンパイラ、pkg-config と、Cairo、FreeType の開発用ファイルを用意してください。
 
@@ -157,6 +157,6 @@ save section.pdf
 
 `ql update` を認識しない場合は、「インストール」の冒頭にある 1 行のコマンドを実行してください。
 
-自動表示を設定している場合は、アンインストールの前に手元の PC でその設定を解除してください。[リリースページ](https://github.com/sugtog/ql/releases/latest)からアーカイブをダウンロードして展開し、展開先のディレクトリで `./install.sh --uninstall` を実行します。
+自動表示を設定している場合は、アンインストールの前に手元の PC でその設定を解除してください。[リリースページ](https://github.com/sugtog/viloka/releases/tag/v0.2.0)からアーカイブをダウンロードして展開し、展開先のディレクトリで `./install.sh --uninstall` を実行します。
 
 [データと素材の出典](NOTICE.md)

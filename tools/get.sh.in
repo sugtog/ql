@@ -46,7 +46,7 @@ install_ql() {
     version=@version@
     platform
     name=ql-$version-$target
-    url=https://github.com/sugtog/ql/releases/download/v$version/$name.tar.gz
+    url=https://github.com/sugtog/viloka/releases/download/v$version/$name.tar.gz
     work=$(mktemp -d "${TMPDIR:-/tmp}/ql-install.XXXXXXXX")
     trap 'rm -rf "$work"' EXIT
     trap 'exit 1' HUP INT TERM

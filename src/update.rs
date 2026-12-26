@@ -10,8 +10,8 @@ use std::{
     process::Command,
 };
 
-const LATEST: &str = "https://api.github.com/repos/sugtog/ql/releases/latest";
-const DOWNLOAD: &str = "https://github.com/sugtog/ql/releases/download";
+const LATEST: &str = "https://api.github.com/repos/sugtog/viloka/releases/latest";
+const DOWNLOAD: &str = "https://github.com/sugtog/viloka/releases/download";
 const UNSUPPORTED: &str = "この環境に対応する配布版がありません";
 const UNMANAGED: &str = "install.sh で導入した ql だけを更新できます";
 
